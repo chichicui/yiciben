@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>译词本</title>
+  <link rel="icon" type="image/x-icon" href="assets/yiciben.ico" />
+  <link rel="shortcut icon" href="assets/yiciben.ico" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Left Sidebar -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">译</div>
+        <div class="brand-text">
+          <h1>CET-6 译词本</h1>
+          <p>六级翻译高频 300 词 · FSRS</p>
+        </div>
+      </div>
+
+      <nav class="nav-menu" aria-label="主导航">
+        <button class="nav-btn active" data-view="study" id="nav-study">
+          <span class="nav-icon">📖</span>
+          <span>今日背词</span>
+          <span class="nav-badge" id="nav-remaining-badge">30</span>
+        </button>
+        <button class="nav-btn" data-view="stats" id="nav-stats">
+          <span class="nav-icon">📊</span>
+          <span>统计与词库</span>
+          <span class="nav-badge subtle" id="nav-learned-badge">0/300</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-divider"></div>
+
+      <!-- Daily Queue Controls -->
+      <section class="sidebar-panel" aria-label="今日学习设置">
+        <div class="panel-title">今日计划控制台</div>
+
+        <div class="control-block">
+          <div class="control-header">
+            <label for="daily-limit-input">每日学习目标</label>
+            <span class="limit-value" id="daily-limit-val">30 词</span>
+          </div>
+          <div class="limit-input-row">
+            <input
+              type="number"
+              id="daily-limit-input"
+              min="1"
+              step="1"
+              value="30"
+              inputmode="numeric"
+              aria-label="每日学习目标词数（任意正整数）"
+            />
+            <button type="button" class="apply-limit-btn" id="btn-apply-limit">应用</button>
+          </div>
+          <div class="limit-presets" id="daily-limit-presets">
+            <button type="button" class="preset-btn" data-limit="20">20</button>
+            <button type="button" class="preset-btn" data-limit="50">50</button>
+            <button type="button" class="preset-btn" data-limit="100">100</button>
+            <button type="button" class="preset-btn" data-limit="300">300</button>
+          </div>
+          <span class="toggle-desc">支持任意正整数（≥1，无上限）；超出到期与新词自动转入提前/超额复习</span>
+        </div>
+
+        <div class="control-block">
+          <div class="control-header">
+            <span>答错巩固门槛</span>
+            <span class="muted-val" id="forgot-passes-val">3 次过关</span>
+          </div>
+          <div class="segmented-control" id="forgot-passes-switch">
+            <button type="button" class="seg-btn active" data-passes="3" title="间隔 2 → 5 → 10 词">3 次 (2·5·10)</button>
+            <button type="button" class="seg-btn" data-passes="4" title="间隔 2 → 5 → 10 → 15 词">4 次 (2·5·10·15)</button>
+          </div>
+          <span class="toggle-desc">默写错 / 忘记 / 记错了 需无提示连续通过该次数</span>
+        </div>
+
+        <div class="control-block">
+          <div class="control-header">
+            <span>背词模式</span>
+            <span class="kbd-mini">Tab</span>
+          </div>
+          <div class="segmented-control" id="study-mode-switch">
+            <button type="button" class="seg-btn active" data-mode="dictation">⌨️ 键盘默写</button>
+            <button type="button" class="seg-btn" data-mode="flashcard">⚡ 心算闪卡</button>
+          </div>
+        </div>
+
+        <div class="control-block toggle-block">
+          <div class="toggle-info">
+            <label for="auto-speak-toggle" class="toggle-label">答案页自动朗读</label>
+            <span class="toggle-desc">展开答案时自动朗读单词与例句</span>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="auto-speak-toggle" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="control-block">
+          <div class="control-header">
+            <span>朗读语速</span>
+            <span class="muted-val" id="speech-rate-val">0.95x</span>
+          </div>
+          <div class="rate-pills" id="speech-rate-pills">
+            <button type="button" class="rate-btn" data-rate="0.8">慢速 0.8x</button>
+            <button type="button" class="rate-btn active" data-rate="0.95">标准 0.95x</button>
+            <button type="button" class="rate-btn" data-rate="1.1">较快 1.1x</button>
+          </div>
+        </div>
+      </section>
+
+      <div class="sidebar-footer">
+        <div class="backup-row">
+          <button type="button" class="ghost-btn" id="btn-export" title="导出学习进度为 JSON 文件">
+            ⬇ 导出备份
+          </button>
+          <button type="button" class="ghost-btn" id="btn-import" title="从 JSON 文件恢复进度">
+            ⬆ 导入恢复
+          </button>
+          <input type="file" id="import-file-input" accept=".json,application/json" hidden />
+        </div>
+        <button type="button" class="theme-btn" id="btn-theme-toggle">
+          <span id="theme-icon">🌙</span>
+          <span id="theme-label">切换深色护眼模式</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content Stage -->
+    <main class="main-stage">
+      <!-- ==================== VIEW 1: STUDY DESK ==================== -->
+      <section class="view-section active" id="view-study">
+        <!-- Top Progress Header -->
+        <header class="study-topbar">
+          <div class="progress-summary">
+            <div class="progress-metrics">
+              <div class="metric-pill done">
+                <span class="dot"></span>
+                <span class="label">今日完成</span>
+                <strong><span id="top-done-count">0</span> / <span id="top-target-count">30</span></strong>
+              </div>
+              <div class="metric-pill review">
+                <span class="dot"></span>
+                <span class="label">到期复习</span>
+                <strong id="top-review-count">0</strong>
+              </div>
+              <div class="metric-pill new">
+                <span class="dot"></span>
+                <span class="label">新词</span>
+                <strong id="top-new-count">0</strong>
+              </div>
+              <div class="metric-pill extra" id="top-extra-pill" title="超出到期与新词后自动装填的提前复习与超额加练">
+                <span class="dot"></span>
+                <span class="label">提前/超额复习</span>
+                <strong id="top-extra-count">0</strong>
+              </div>
+              <div class="metric-pill defer hidden" id="top-defer-pill" title="记少复少机制：到期词超出每日目标，已按遗忘风险优先抽取，其余延后以防堆积">
+                <span>🛡️ 延后 <strong id="top-defer-count">0</strong> 词</span>
+              </div>
+            </div>
+            <div class="progress-track" aria-label="今日学习进度条">
+              <div class="track-seg seg-done" id="bar-done" style="width: 0%"></div>
+              <div class="track-seg seg-review" id="bar-review" style="width: 0%"></div>
+              <div class="track-seg seg-new" id="bar-new" style="width: 0%"></div>
+              <div class="track-seg seg-extra" id="bar-extra" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <div class="topbar-right-stats">
+            <div class="mini-stat">
+              <span class="mini-stat-label">首次掌握率</span>
+              <strong id="top-accuracy">—</strong>
+            </div>
+            <div class="mini-stat">
+              <span class="mini-stat-label">连续打卡</span>
+              <strong id="top-streak">0 天</strong>
+            </div>
+          </div>
+        </header>
+
+        <!-- Central Study Card Container -->
+        <div class="study-workspace">
+          <!-- Active Card -->
+          <article class="study-card" id="study-card">
+            <div class="card-header">
+              <div class="card-meta-left">
+                <span class="tier-badge" id="card-tier">第一梯队</span>
+                <span class="category-badge" id="card-category">历史渊源与文化象征</span>
+                <span class="rank-badge" id="card-rank">#001 / 300</span>
+              </div>
+              <div class="card-meta-right">
+                <span class="fsrs-mini hidden" id="card-fsrs-mini"></span>
+                <span class="source-badge" id="card-source-badge">今日新学</span>
+              </div>
+            </div>
+
+            <!-- Consolidation Progress Bar (Maimemo-style multi-pass indicator) -->
+            <div class="consolidation-strip hidden" id="consolidation-strip" aria-label="当日回炉巩固进度">
+              <div class="consolidation-left">
+                <span class="consolidation-title" id="consolidation-title">回炉巩固进度</span>
+                <div class="consolidation-dots" id="consolidation-dots"></div>
+                <strong class="consolidation-ratio" id="consolidation-ratio">0 / 3</strong>
+              </div>
+              <div class="consolidation-right" id="consolidation-roadmap">需无提示连续过关 · 间隔 2 → 5 → 10 词</div>
+            </div>
+
+            <!-- Card Body -->
+            <div class="card-body">
+              <!-- Prompt (Always visible at top) -->
+              <div class="prompt-zone">
+                <div class="zh-meaning" id="card-zh">追溯到</div>
+                <div class="multi-answer-note hidden" id="card-multi-note"></div>
+              </div>
+
+              <!-- FRONT STATE: Dictation / Flashcard + Hints -->
+              <div class="front-zone" id="front-zone">
+                <!-- Dictation input -->
+                <div class="dictation-box" id="dictation-box">
+                  <div class="dictation-input-wrap" id="dictation-input-wrap">
+                    <input
+                      type="text"
+                      id="dictation-input"
+                      autocomplete="off"
+                      autocorrect="off"
+                      autocapitalize="off"
+                      spellcheck="false"
+                      placeholder="输入对应的英文词组，按 Enter 校验（也可直接按 1 / 2 / 3 评估）"
+                    />
+                    <button type="button" class="check-btn" id="btn-check-dictation">校验 ↵</button>
+                  </div>
+                  <div class="dictation-tip" id="dictation-tip">
+                    输入时按 <kbd>Tab</kbd> 一键切换闪卡模式，按 <kbd>Alt+H</kbd> 展开提示，按 <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> 随时评估
+                  </div>
+                </div>
+
+                <!-- Flashcard prompt (when in flashcard mode) -->
+                <div class="flashcard-prompt hidden" id="flashcard-prompt">
+                  <p>在脑中回忆对应的六级高频英文表达，按 <kbd>H</kbd> 逐级查看真题例句与首字母提示，或直接按 <kbd>1</kbd> / <kbd>2</kbd> / <kbd>3</kbd> 自评</p>
+                </div>
+
+                <!-- Progressive Hints Area -->
+                <div class="hints-container">
+                  <div class="hint-card hidden" id="hint-1-card">
+                    <div class="hint-card-label">💡 提示 1 · 真题语境填空</div>
+                    <p class="hint-en" id="hint-1-en"></p>
+                    <p class="hint-zh" id="hint-1-zh"></p>
+                  </div>
+
+                  <div class="hint-card hidden" id="hint-2-card">
+                    <div class="hint-card-label">🔤 提示 2 · 首字母提示</div>
+                    <div class="hint-letters" id="hint-2-letters"></div>
+                  </div>
+
+                  <div class="hint-action-row">
+                    <button type="button" class="hint-trigger-btn" id="btn-hint">
+                      <span id="btn-hint-text">💡 提示 1：真题例句语境填空</span>
+                      <kbd>H</kbd>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- ANSWER STATE: Full En + Highlighted Example + Audio + Scheduling -->
+              <div class="answer-zone hidden" id="answer-zone">
+                <!-- Dictation feedback or Undo notice -->
+                <div class="feedback-banner hidden" id="feedback-banner"></div>
+
+                <!-- Target English Expression -->
+                <div class="answer-en-block">
+                  <div class="answer-en-main">
+                    <h2 class="answer-en-text" id="answer-en">date back to</h2>
+                    <button type="button" class="audio-pill-btn" id="btn-speak-word" title="朗读目标词组">
+                      🔊 读词
+                    </button>
+                  </div>
+                  <div class="accepted-answers hidden" id="answer-variants"></div>
+                </div>
+
+                <!-- Example Sentence Comparison -->
+                <div class="example-box">
+                  <div class="example-header">
+                    <span>真题例句对照</span>
+                    <button type="button" class="audio-pill-btn small" id="btn-speak-example" title="朗读英文真题例句">
+                      🔊 读例句
+                    </button>
+                  </div>
+                  <p class="example-en" id="answer-example-en"></p>
+                  <p class="example-zh" id="answer-example-zh"></p>
+                </div>
+
+                <!-- FSRS Scheduling Outcome -->
+                <div class="schedule-banner" id="answer-schedule-banner"></div>
+              </div>
+            </div>
+
+            <!-- Card Footer Actions -->
+            <div class="card-footer">
+              <!-- Front: 3-tier Maimemo evaluation -->
+              <div class="rating-grid" id="rating-dock">
+                <button type="button" class="rate-card know" data-rating="1" id="btn-rate-1">
+                  <div class="rate-top">
+                    <span class="rate-name">认识</span>
+                    <kbd>1</kbd>
+                  </div>
+                  <span class="rate-sub" id="rate-sub-1">2天后复习</span>
+                </button>
+                <button type="button" class="rate-card vague" data-rating="2" id="btn-rate-2">
+                  <div class="rate-top">
+                    <span class="rate-name">模糊</span>
+                    <kbd>2</kbd>
+                  </div>
+                  <span class="rate-sub" id="rate-sub-2">需无提示过关 2 次</span>
+                </button>
+                <button type="button" class="rate-card forgot" data-rating="3" id="btn-rate-3">
+                  <div class="rate-top">
+                    <span class="rate-name">忘记</span>
+                    <kbd>3</kbd>
+                  </div>
+                  <span class="rate-sub" id="rate-sub-3">需无提示过关 3 次</span>
+                </button>
+              </div>
+
+              <!-- Answer: Undo + Replay + Next -->
+              <div class="answer-dock hidden" id="answer-dock">
+                <div class="answer-dock-left">
+                  <button type="button" class="undo-btn hidden" id="btn-undo-know">
+                    ↩ 记错了，改判忘记 <kbd>Z</kbd>
+                  </button>
+                  <div class="rerate-group hidden" id="rerate-group">
+                    <span class="rerate-label">快速改判：</span>
+                    <button type="button" class="rerate-chip" data-rerate="1">认识 <kbd>1</kbd></button>
+                    <button type="button" class="rerate-chip" data-rerate="2">模糊 <kbd>2</kbd></button>
+                    <button type="button" class="rerate-chip" data-rerate="3">忘记 <kbd>3</kbd></button>
+                  </div>
+                </div>
+
+                <div class="answer-dock-right">
+                  <button type="button" class="secondary-action-btn" id="btn-replay-all" title="重读单词和例句">
+                    🔊 重读 <kbd>R</kbd>
+                  </button>
+                  <button type="button" class="primary-next-btn" id="btn-next-word">
+                    下一词 <kbd>Enter / Space</kbd> →
+                  </button>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- Daily Completion Celebration Card -->
+          <div class="complete-card hidden" id="complete-card">
+            <div class="complete-icon">🎉</div>
+            <h2>今日背词任务已全部完成！</h2>
+            <p class="complete-subtitle" id="complete-subtitle">今日队列中的所有词汇均已达到「认识」，记忆轨迹已写入 FSRS 调度表。</p>
+            <div class="complete-stats-grid" id="complete-stats-grid"></div>
+            <div class="complete-actions">
+              <button type="button" class="primary-next-btn" id="btn-add-more">+ 今日加练 10 词</button>
+              <button type="button" class="secondary-action-btn" id="btn-go-stats">查看统计与 300 词库</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom Persistent Keyboard Shortcut Bar -->
+        <footer class="shortcut-bar" aria-label="快捷键提示栏">
+          <div class="shortcut-item"><kbd>1</kbd> 认识</div>
+          <div class="shortcut-item"><kbd>2</kbd> 模糊</div>
+          <div class="shortcut-item"><kbd>3</kbd> 忘记</div>
+          <div class="shortcut-sep"></div>
+          <div class="shortcut-item"><kbd>Enter</kbd> / <kbd>Space</kbd> 提交或下一词</div>
+          <div class="shortcut-item"><kbd>H</kbd> 展开提示</div>
+          <div class="shortcut-item"><kbd>R</kbd> 朗读发音</div>
+          <div class="shortcut-item"><kbd>Z</kbd> 记错了撤销</div>
+          <div class="shortcut-item"><kbd>Tab</kbd> 切换模式</div>
+        </footer>
+      </section>
+
+      <!-- ==================== VIEW 2: STATS & LEXICON ==================== -->
+      <section class="view-section" id="view-stats">
+        <div class="stats-scroll-wrap">
+          <header class="stats-page-header">
+            <div>
+              <h2>统计看板与 300 词库</h2>
+              <p>动态艾宾浩斯 / FSRS 记忆分布、未来 7 天复习负荷预测及全量真题词条检索</p>
+            </div>
+            <div class="stats-header-actions">
+              <button type="button" class="ghost-btn danger" id="btn-reset-all">重置全部进度</button>
+              <button type="button" class="primary-next-btn compact" id="btn-back-study">← 返回今日背词</button>
+            </div>
+          </header>
+
+          <!-- Top KPI Cards -->
+          <div class="kpi-grid" id="stats-kpi-grid"></div>
+
+          <!-- Charts Row -->
+          <div class="charts-grid">
+            <!-- Mastery Distribution -->
+            <div class="dash-card">
+              <div class="dash-card-header">
+                <h3>300 词总体掌握分布</h3>
+                <span class="dash-meta" id="mastery-summary-label"></span>
+              </div>
+              <div class="mastery-bar-wrap">
+                <div class="mastery-stacked-bar" id="mastery-stacked-bar"></div>
+                <div class="mastery-legend" id="mastery-legend"></div>
+              </div>
+              <div class="tier-progress-list" id="tier-progress-list"></div>
+            </div>
+
+            <!-- Future 7 Days Forecast -->
+            <div class="dash-card">
+              <div class="dash-card-header">
+                <h3>未来 7 天预计待复习量</h3>
+                <span class="dash-meta" id="forecast-today-meta"></span>
+              </div>
+              <div class="forecast-chart" id="forecast-chart"></div>
+              <div class="forecast-footnote" id="forecast-footnote"></div>
+            </div>
+          </div>
+
+          <!-- 300-Word Lexicon Explorer -->
+          <div class="dash-card lexicon-card">
+            <div class="lexicon-toolbar">
+              <div class="tier-tabs" id="lexicon-tier-tabs"></div>
+              <div class="lexicon-filters">
+                <select id="lexicon-status-filter" aria-label="按掌握状态筛选">
+                  <option value="all">全部状态</option>
+                  <option value="due">今日到期</option>
+                  <option value="new">未学</option>
+                  <option value="learning">学习中</option>
+                  <option value="review">复习中</option>
+                  <option value="mastered">已掌握</option>
+                </select>
+                <div class="search-input-wrap">
+                  <span class="search-icon">🔍</span>
+                  <input type="text" id="lexicon-search" placeholder="搜索英文、中文、分类或真题例句..." />
+                  <button type="button" class="clear-search hidden" id="lexicon-search-clear" title="清空">×</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="lexicon-count-bar" id="lexicon-count-bar">共显示 300 条词汇</div>
+
+            <div class="lexicon-table-wrap">
+              <table class="lexicon-table">
+                <thead>
+                  <tr>
+                    <th style="width: 68px;">排名</th>
+                    <th style="width: 24%;">英文表达</th>
+                    <th style="width: 22%;">中文释义</th>
+                    <th style="width: 18%;">梯队与分类</th>
+                    <th style="width: 100px;">掌握状态</th>
+                    <th style="width: 140px;">稳定度 / 难度</th>
+                    <th style="width: 112px;">下次复习</th>
+                  </tr>
+                </thead>
+                <tbody id="lexicon-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Word Detail Modal -->
+  <div class="modal-backdrop hidden" id="word-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-word-en">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div class="modal-meta">
+          <span class="tier-badge" id="modal-tier"></span>
+          <span class="category-badge" id="modal-category"></span>
+          <span class="rank-badge" id="modal-rank"></span>
+        </div>
+        <button type="button" class="modal-close" id="modal-close-btn" aria-label="关闭">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="modal-word-row">
+          <h3 id="modal-word-en"></h3>
+          <button type="button" class="audio-pill-btn" id="modal-speak-word">🔊 读词</button>
+        </div>
+        <p class="modal-word-zh" id="modal-word-zh"></p>
+        <div class="accepted-answers" id="modal-answers"></div>
+
+        <div class="example-box">
+          <div class="example-header">
+            <span>真题例句</span>
+            <button type="button" class="audio-pill-btn small" id="modal-speak-ex">🔊 读例句</button>
+          </div>
+          <p class="example-en" id="modal-ex-en"></p>
+          <p class="example-zh" id="modal-ex-zh"></p>
+        </div>
+
+        <div class="modal-fsrs-grid" id="modal-fsrs-grid"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="ghost-btn danger" id="modal-reset-word">重置该词进度</button>
+        <button type="button" class="primary-next-btn compact" id="modal-done-btn">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast-container" id="toast-container" aria-live="polite"></div>
+
+  <!-- Offline Classic Scripts (zero CORS on file://) -->
+  <script src="data/words.js"></script>
+  <script src="js/matcher.js"></script>
+  <script src="js/fsrs.js"></script>
+  <script src="js/speech.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
