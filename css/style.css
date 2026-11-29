@@ -3091,3 +3091,661 @@ input[type="range"] {
     padding: 9px 14px;
   }
 }
+
+
+/* ==================== IPAD 9TH GEN / TABLET LAYOUT (769px ~ 1180px) ==================== */
+@media (min-width: 769px) and (max-width: 1180px) {
+  html,
+  body {
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg-app);
+    -webkit-text-size-adjust: 100%;
+  }
+
+  .app-shell {
+    flex-direction: column;
+    min-width: 0;
+    width: 100%;
+    height: 100dvh;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  /* 1. Clean 52px Single-Row Tablet Header */
+  .mobile-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: calc(52px + env(safe-area-inset-top, 0px));
+    padding: env(safe-area-inset-top, 0px) 24px 0;
+    background: var(--bg-card);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+    z-index: 30;
+  }
+
+  .mobile-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .brand-mark.mini {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    font-size: 15px;
+    box-shadow: 0 2px 6px rgba(19, 150, 110, 0.22);
+  }
+
+  .mobile-brand-title {
+    font-size: 17px;
+    font-weight: 800;
+    letter-spacing: 0.2px;
+    color: var(--text-primary);
+  }
+
+  .mobile-nav-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .mobile-link-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 36px;
+    padding: 0 14px;
+    border: none;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 14.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.14s ease, color 0.14s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .mobile-link-btn:hover {
+    background: var(--bg-hover);
+    color: var(--text-primary);
+  }
+
+  .mobile-link-btn.active {
+    color: var(--brand);
+    font-weight: 700;
+    background: var(--brand-soft);
+  }
+
+  .mobile-sync-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--know);
+    display: inline-block;
+  }
+  .mobile-sync-dot.syncing { background: var(--early); animation: syncPulse 1s infinite; }
+  .mobile-sync-dot.error { background: var(--forgot); }
+
+  /* Slide-Over Settings Drawer on iPad */
+  .sidebar-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 20, 0.42);
+    backdrop-filter: blur(2px);
+    z-index: 90;
+  }
+
+  .sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: 340px;
+    z-index: 100;
+    padding: calc(18px + env(safe-area-inset-top, 0px)) 18px calc(20px + env(safe-area-inset-bottom, 0px));
+    transform: translateX(-105%);
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    box-shadow: 8px 0 32px rgba(0, 0, 0, 0.18);
+    border-right: 1px solid var(--border);
+  }
+
+  .sidebar.drawer-open {
+    transform: translateX(0);
+  }
+
+  .drawer-close-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-left: auto;
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    border: 1px solid var(--border);
+    background: var(--bg-subtle);
+    color: var(--text-secondary);
+    font-size: 20px;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  .main-stage {
+    flex: 1;
+    height: auto;
+    min-height: 0;
+  }
+
+  /* Denoise: hide desktop-only verbose labels, algorithm metrics, and redundant capsules */
+  .progress-metrics,
+  .topbar-right-stats,
+  .card-meta-left,
+  .card-meta-right,
+  .consolidation-strip,
+  .multi-answer-note,
+  .accepted-answers,
+  .schedule-banner,
+  .fb-desktop,
+  .btn-text-desktop,
+  .dictation-tip {
+    display: none !important;
+  }
+
+  /* Single-line Minimal Progress Bar */
+  .study-topbar {
+    padding: 9px 24px 10px;
+    gap: 0;
+    justify-content: center;
+    background: var(--bg-card);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .progress-summary {
+    width: 100%;
+    max-width: 980px;
+    gap: 7px;
+  }
+
+  .mobile-progress-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    font-size: 13.5px;
+    line-height: 1.25;
+  }
+
+  .mobile-progress-ratio {
+    font-family: var(--font-mono);
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+
+  .mobile-progress-ratio strong {
+    color: var(--brand);
+    font-size: 15px;
+    font-weight: 800;
+  }
+
+  .mobile-queue-brief {
+    font-size: 13px;
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+
+  .progress-track {
+    height: 5px;
+    border: none;
+    background: var(--bg-hover);
+  }
+
+  /* Minimal Card Header Line */
+  .card-header {
+    padding: 16px 28px 6px;
+    background: transparent;
+    border-bottom: none;
+  }
+
+  .mobile-card-header-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+  }
+
+  .mobile-card-meta {
+    font-size: 13.5px;
+    color: var(--text-muted);
+    font-weight: 500;
+  }
+
+  .mobile-card-right {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+
+  .mobile-extra-tag {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--early);
+  }
+
+  .mobile-con-dots {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .m-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    border: 1.5px solid var(--border-strong);
+    background: transparent;
+  }
+
+  .m-dot.filled {
+    border-color: var(--know);
+    background: var(--know);
+  }
+
+  /* iPadOS Safari anti-zoom & crisp inputs */
+  #dictation-input {
+    font-size: 18px !important;
+    padding: 9px 0;
+  }
+
+  #daily-limit-input,
+  #gist-id-input,
+  #gist-token-input,
+  #lexicon-search,
+  #lexicon-status-filter {
+    font-size: 16px !important;
+  }
+
+  .dictation-input-wrap {
+    max-width: 100%;
+    padding: 6px 6px 6px 16px;
+    border-radius: 13px;
+  }
+
+  .check-btn {
+    min-height: 44px;
+    padding: 10px 18px;
+    font-size: 15px;
+  }
+
+  /* Single-line concise feedback */
+  .feedback-banner {
+    padding: 9px 14px;
+    border-radius: 10px;
+    font-size: 14px;
+    justify-content: center;
+  }
+
+  .fb-mobile {
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+
+  /* Inline speaker buttons */
+  .answer-en-main {
+    display: inline-flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+  }
+
+  .audio-pill-btn {
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    justify-content: center;
+    border-radius: 50%;
+    font-size: 17px;
+    border: none;
+    background: var(--brand-soft);
+    flex-shrink: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .audio-pill-btn.small {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    font-size: 15px;
+  }
+
+  .hint-trigger-btn {
+    min-height: 46px;
+    padding: 10px 22px;
+    font-size: 14.5px;
+  }
+
+  /* Shared Tablet Bottom Action Dock styling (>= 52px thumb targets) */
+  .rate-card {
+    min-height: 54px;
+    padding: 12px 10px;
+    border-radius: 13px;
+    justify-content: center;
+    gap: 3px;
+  }
+
+  .rate-card.know { background: var(--know-bg); border-color: var(--know-border); }
+  .rate-card.vague { background: var(--vague-bg); border-color: var(--vague-border); }
+  .rate-card.forgot { background: var(--forgot-bg); border-color: var(--forgot-border); }
+
+  .rate-name {
+    font-size: 17px;
+  }
+
+  .rate-sub {
+    display: none;
+  }
+
+  .answer-dock {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .answer-dock-left,
+  .answer-dock-right {
+    display: contents;
+  }
+
+  .undo-btn {
+    order: 1;
+    min-height: 52px;
+    padding: 0 18px;
+    border-radius: 13px;
+    font-size: 15px;
+    white-space: nowrap;
+  }
+
+  #btn-replay-all {
+    order: 2;
+    width: 52px;
+    min-height: 52px;
+    padding: 0;
+    justify-content: center;
+    border-radius: 13px;
+    font-size: 19px;
+    flex-shrink: 0;
+  }
+
+  .primary-next-btn {
+    order: 3;
+    flex: 1;
+    min-height: 52px;
+    justify-content: center;
+    font-size: 16.5px;
+    border-radius: 13px;
+  }
+
+  .rerate-group {
+    order: 0;
+    width: 100%;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .shortcut-bar {
+    padding: 7px 16px;
+    font-size: 11.5px;
+    gap: 12px;
+  }
+
+  /* Stats & Lexicon on iPad */
+  .stats-scroll-wrap {
+    padding: 20px 24px calc(28px + env(safe-area-inset-bottom, 0px));
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .lexicon-table-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
+/* ==================== 2. IPAD PORTRAIT (769px ~ 1024px & portrait, e.g. 810x1080) ==================== */
+@media (min-width: 769px) and (max-width: 1024px) and (orientation: portrait) {
+  .progress-summary {
+    max-width: 680px;
+  }
+
+  .study-workspace {
+    align-items: flex-start;
+    justify-content: center;
+    padding: 24px 28px calc(108px + env(safe-area-inset-bottom, 0px));
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .study-card {
+    width: 100%;
+    max-width: 680px;
+    min-height: 0;
+    border-radius: 20px;
+    box-shadow: 0 6px 24px rgba(17, 41, 31, 0.05);
+  }
+
+  .card-body {
+    padding: 22px 34px 28px;
+    gap: 18px;
+  }
+
+  .zh-meaning {
+    font-size: 32px;
+  }
+
+  .answer-en-text {
+    font-size: 30px;
+  }
+
+  .example-box {
+    padding: 16px 20px;
+    border-radius: 14px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+  }
+
+  .example-en {
+    font-size: 17px;
+    line-height: 1.62;
+  }
+
+  .example-zh {
+    font-size: 15px;
+    line-height: 1.55;
+  }
+
+  /* Fixed bottom action dock centered at max-width 680px */
+  .card-footer {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    padding: 12px 24px calc(14px + env(safe-area-inset-bottom, 0px));
+    background: var(--bg-card);
+    border-top: 1px solid var(--border);
+    box-shadow: 0 -4px 18px rgba(17, 41, 31, 0.05);
+  }
+
+  .card-footer .rating-grid,
+  .card-footer .answer-dock {
+    width: 100%;
+    max-width: 680px;
+    margin: 0 auto;
+  }
+
+  .kpi-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .charts-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ==================== 3. IPAD LANDSCAPE (769px ~ 1180px & landscape, e.g. 1080x810) ==================== */
+@media (min-width: 769px) and (max-width: 1180px) and (orientation: landscape) {
+  .study-workspace {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 14px 28px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .study-card {
+    width: 100%;
+    max-width: 660px;
+    min-height: 0;
+    height: auto;
+    max-height: 100%;
+    border-radius: 20px;
+    box-shadow: 0 8px 28px rgba(17, 41, 31, 0.06);
+  }
+
+  /* Smooth transition to 2-column (52% / 48%) layout when Answer or Hint 1 is open */
+  .study-card.has-split-content {
+    max-width: 980px;
+  }
+
+  .study-card.has-split-content .card-header {
+    display: grid;
+    grid-template-columns: 52fr 48fr;
+    column-gap: 28px;
+    padding: 16px 32px 4px;
+  }
+
+  .study-card.has-split-content .mobile-card-header-row {
+    grid-column: 1;
+  }
+
+  .card-body {
+    flex: 1;
+    min-height: 0;
+    padding: 16px 32px 18px;
+    gap: 14px;
+    justify-content: center;
+  }
+
+  .study-card.has-split-content .card-body {
+    display: grid;
+    grid-template-columns: 52fr 48fr;
+    column-gap: 28px;
+    row-gap: 12px;
+    align-content: center;
+    padding: 14px 32px 20px;
+  }
+
+  .study-card.has-split-content .front-zone:not(.hidden),
+  .study-card.has-split-content .hints-container,
+  .study-card.has-split-content .answer-zone:not(.hidden) {
+    display: contents;
+  }
+
+  /* Left Column (52%): meaning, dictation, hint2/trigger, feedback, English answer + inline speak */
+  .study-card.has-split-content .prompt-zone,
+  .study-card.has-split-content .dictation-box,
+  .study-card.has-split-content .flashcard-prompt,
+  .study-card.has-split-content .hint-action-row,
+  .study-card.has-split-content #hint-2-card,
+  .study-card.has-split-content .feedback-banner,
+  .study-card.has-split-content .answer-en-block {
+    grid-column: 1;
+  }
+
+  .study-card.has-split-content .prompt-zone {
+    text-align: left;
+  }
+
+  .study-card.has-split-content .answer-en-block {
+    text-align: left;
+    padding: 4px 0 0;
+  }
+
+  .study-card.has-split-content .answer-en-main {
+    justify-content: flex-start;
+  }
+
+  .study-card.has-split-content .feedback-banner {
+    justify-content: flex-start;
+  }
+
+  .study-card.has-split-content .hint-action-row {
+    justify-content: flex-start;
+  }
+
+  /* Right Column (48%): standalone crisp Example / Context Cloze Card */
+  .study-card.has-split-content #hint-1-card,
+  .study-card.has-split-content .example-box {
+    grid-column: 2;
+    grid-row: 1 / span 5;
+    align-self: center;
+    margin: 0;
+    padding: 20px 22px;
+    border-radius: 16px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+  }
+
+  .zh-meaning {
+    font-size: 30px;
+  }
+
+  .answer-en-text {
+    font-size: 28px;
+  }
+
+  .example-en,
+  .hint-en {
+    font-size: 17px;
+    line-height: 1.62;
+  }
+
+  .example-zh,
+  .hint-zh {
+    font-size: 15px;
+    line-height: 1.55;
+  }
+
+  /* Docked single-row bottom action bar inside locked 100dvh card — zero page scroll */
+  .card-footer {
+    flex-shrink: 0;
+    padding: 12px 32px calc(14px + env(safe-area-inset-bottom, 0px));
+    background: var(--bg-subtle);
+    border-top: 1px solid var(--border);
+  }
+
+  .complete-card {
+    max-width: 680px;
+    padding: 28px 32px;
+  }
+}
+
+/* Touch-only iPad / Tablet: hide desktop keyboard shortcut bar while keeping BT keyboard shortcuts active */
+@media (min-width: 769px) and (max-width: 1180px) and (hover: none) and (pointer: coarse) {
+  .shortcut-bar,
+  .study-card kbd {
+    display: none !important;
+  }
+}

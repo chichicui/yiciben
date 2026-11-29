@@ -662,8 +662,10 @@
     }
 
     if (cardState.phase === 'front') {
+      el.studyCard.classList.toggle('has-split-content', cardState.hintLevel >= 1);
       renderFrontCard(word, item, rec);
     } else {
+      el.studyCard.classList.add('has-split-content');
       renderAnswerCard(word, item, rec);
     }
   }
@@ -746,7 +748,8 @@
       el.rateSub3.textContent = '进度归零 (0/' + forgotTarget + ') · 2词后重测';
     }
 
-    if (isDictation && currentView === 'study' && window.innerWidth >= 768) {
+    const isTouchPrimary = window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches;
+    if (isDictation && currentView === 'study' && window.innerWidth >= 769 && !isTouchPrimary) {
       setTimeout(function () {
         if (cardState.phase === 'front' && currentView === 'study' && !modalWordId) {
           el.dictationInput.focus();
@@ -1718,6 +1721,15 @@
     });
 
     // Study Card Controls
+    el.dictationInput.addEventListener('focus', function () {
+      if (window.innerWidth <= 1180) {
+        setTimeout(function () {
+          if (document.activeElement === el.dictationInput && typeof el.dictationInput.scrollIntoView === 'function') {
+            el.dictationInput.scrollIntoView({ block: 'center', behavior: 'smooth' });
+          }
+        }, 260);
+      }
+    });
     el.btnCheckDictation.addEventListener('click', submitDictation);
     el.btnHint.addEventListener('click', expandHint);
 
