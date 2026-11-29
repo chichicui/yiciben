@@ -6,6 +6,11 @@
     'speechSynthesis' in window &&
     'SpeechSynthesisUtterance' in window;
 
+  const isIOS =
+    typeof navigator !== 'undefined' &&
+    (/iPad|iPhone|iPod/.test(navigator.userAgent || '') ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
+
   let cachedVoice = null;
   let speechToken = 0;
   const timers = new Set();
@@ -20,11 +25,11 @@
 
     // Prefer localService voices first so speechSynthesis.cancel() takes effect immediately
     const preferences = [
-      function (v) { return v.localService && /en-US/i.test(v.lang) && /natural|aria|jenny|guy|zira|david|mark/i.test(v.name); },
+      function (v) { return v.localService && /en-US/i.test(v.lang) && /samantha|ava|allison|natural|aria|jenny|guy|zira|david|mark/i.test(v.name); },
       function (v) { return v.localService && /en-GB/i.test(v.lang); },
       function (v) { return v.localService && /en-US/i.test(v.lang); },
       function (v) { return v.localService && /^en/i.test(v.lang); },
-      function (v) { return /en-US/i.test(v.lang) && /natural|aria|jenny|guy|google/i.test(v.name); },
+      function (v) { return /en-US/i.test(v.lang) && /natural|aria|jenny|guy|google|samantha/i.test(v.name); },
       function (v) { return /en-US/i.test(v.lang); },
       function (v) { return /^en/i.test(v.lang); }
     ];
@@ -94,14 +99,15 @@
   }
 
   /**
-   * Unconditional stopAllSpeech():
+   * Unconditional stopAllSpeech(options):
    * 1) Increment speechToken++ to invalidate every in-flight callback/timer
    * 2) Clear all delayed timers
    * 3) Detach onend/onerror/onstart on every SpeechSynthesisUtterance in activeUtterances BEFORE cancel()
    * 4) Stop and clear src on activeAudio and any <audio> tags in the document
-   * 5) Call window.speechSynthesis.cancel() + passive watchdog for sticky TTS streams
+   * 5) Call window.speechSynthesis.cancel() + passive watchdog (skipped when immediately restarting)
    */
-  function stopAllSpeech() {
+  function stopAllSpeech(options) {
+    const opts = options || {};
     speechToken += 1;
     const stopToken = speechToken;
 
@@ -149,23 +155,25 @@
       // ignore
     }
 
-    [60, 180].forEach(function (delay) {
-      setTimeout(function () {
-        if (stopToken !== speechToken) return;
-        try {
-          if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
-            window.speechSynthesis.cancel();
+    if (!opts.skipWatchdog) {
+      [60, 180].forEach(function (delay) {
+        setTimeout(function () {
+          if (stopToken !== speechToken) return;
+          try {
+            if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+              window.speechSynthesis.cancel();
+            }
+          } catch (e) {
+            // ignore
           }
-        } catch (e) {
-          // ignore
-        }
-      }, delay);
-    });
+        }, delay);
+      });
+    }
   }
 
   function playAudioUrl(url) {
     if (!url) return false;
-    stopAllSpeech();
+    stopAllSpeech({ skipWatchdog: true });
     const token = speechToken;
     try {
       const audio = new Audio(url);
@@ -230,39 +238,28 @@
     }
   }
 
+  // Triggered synchronously inside the user's click/tap event chain for full iOS Safari compatibility
   function speakWord(word, rate) {
     if (!supported || !word) return false;
     const phrase = cleanSpokenPhrase(word);
     if (!phrase) return false;
-    stopAllSpeech();
+    stopAllSpeech({ skipWatchdog: true });
     const token = speechToken;
-    const wordId = word.id;
-
-    scheduleTimer(function () {
-      if (!isTokenAndWordValid(token, wordId, false)) return;
-      startUtterance(phrase, rate || 0.92, token, wordId, false);
-    }, 40);
-    return true;
+    return startUtterance(phrase, rate || 0.92, token, word.id, false);
   }
 
   function speakExample(word, rate) {
     if (!supported || !word) return false;
     const example = word.example_en || '';
     if (!example) return false;
-    stopAllSpeech();
+    stopAllSpeech({ skipWatchdog: true });
     const token = speechToken;
-    const wordId = word.id;
-
-    scheduleTimer(function () {
-      if (!isTokenAndWordValid(token, wordId, false)) return;
-      startUtterance(example, rate || 0.95, token, wordId, false);
-    }, 40);
-    return true;
+    return startUtterance(example, rate || 0.95, token, word.id, false);
   }
 
   function speakWordAndExample(word, rate) {
     if (!supported || !word) return false;
-    stopAllSpeech();
+    stopAllSpeech({ skipWatchdog: true });
     const token = speechToken;
     const wordId = word.id;
     const phrase = cleanSpokenPhrase(word);
@@ -271,37 +268,34 @@
 
     if (!phrase && !example) return false;
 
-    scheduleTimer(function () {
-      if (!isTokenAndWordValid(token, wordId, true)) return;
-
-      if (phrase && example) {
-        startUtterance(
-          phrase,
-          Math.max(0.8, baseRate - 0.05),
-          token,
-          wordId,
-          true,
-          function () {
-            if (!isTokenAndWordValid(token, wordId, true)) return;
+    if (phrase && example) {
+      return startUtterance(
+        phrase,
+        Math.max(0.8, baseRate - 0.05),
+        token,
+        wordId,
+        true,
+        function () {
+          if (!isTokenAndWordValid(token, wordId, true)) return;
+          if (isIOS) {
+            // Chain synchronously on iOS Safari so audio session stays unlocked
+            startUtterance(example, baseRate, token, wordId, true);
+          } else {
             scheduleTimer(function () {
               if (!isTokenAndWordValid(token, wordId, true)) return;
               startUtterance(example, baseRate, token, wordId, true);
-            }, 260);
+            }, 240);
           }
-        );
-      } else if (phrase) {
-        startUtterance(phrase, Math.max(0.8, baseRate - 0.05), token, wordId, true);
-      } else {
-        startUtterance(example, baseRate, token, wordId, true);
-      }
-    }, 40);
-
-    return true;
+        }
+      );
+    } else if (phrase) {
+      return startUtterance(phrase, Math.max(0.8, baseRate - 0.05), token, wordId, true);
+    }
+    return startUtterance(example, baseRate, token, wordId, true);
   }
 
   // HIGHEST-PRIORITY CAPTURE PHASE:
-  // Pressing Enter anywhere unconditionally cuts off any active or pending speech FIRST,
-  // before input handlers or bubble-phase card transitions run.
+  // Pressing Enter anywhere unconditionally cuts off any active or pending speech FIRST.
   if (typeof window !== 'undefined') {
     window.addEventListener(
       'keydown',
@@ -312,8 +306,8 @@
       },
       true
     );
-    window.addEventListener('beforeunload', stopAllSpeech);
-    window.addEventListener('pagehide', stopAllSpeech);
+    window.addEventListener('beforeunload', function () { stopAllSpeech(); });
+    window.addEventListener('pagehide', function () { stopAllSpeech(); });
   }
 
   global.stopAllSpeech = stopAllSpeech;
@@ -321,6 +315,7 @@
   global.stopSpeech = stopAllSpeech;
   global.CET6Speech = {
     isSupported: function () { return supported; },
+    isIOS: isIOS,
     setContextProvider: setContextProvider,
     stopAllSpeech: stopAllSpeech,
     stopAllAudio: stopAllSpeech,

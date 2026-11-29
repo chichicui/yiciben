@@ -2,6 +2,7 @@
   'use strict';
 
   const STORAGE_KEY = 'cet6_words_maimemo_state_v1';
+  const GIST_CONFIG_KEY = 'cet6_words_gist_config_v1';
 
   const DEFAULT_SETTINGS = {
     dailyLimit: 30,
@@ -15,6 +16,7 @@
   function createDefaultState() {
     return {
       version: 1,
+      updatedAt: 0,           // ms timestamp for cloud sync conflict resolution
       settings: Object.assign({}, DEFAULT_SETTINGS),
       records: {},            // { [wordId]: FSRSRecord }
       dailySession: null,     // current day's queue & completion state
@@ -30,6 +32,7 @@
       const parsed = JSON.parse(raw);
       if (!parsed || typeof parsed !== 'object') return createDefaultState();
       const base = createDefaultState();
+      base.updatedAt = Number(parsed.updatedAt) || 0;
       base.settings = Object.assign({}, DEFAULT_SETTINGS, parsed.settings || {});
       base.records = parsed.records && typeof parsed.records === 'object' ? parsed.records : {};
       base.dailySession = parsed.dailySession || null;
@@ -42,12 +45,42 @@
     }
   }
 
-  function saveState(state) {
+  function saveState(state, touchUpdatedAt) {
+    if (touchUpdatedAt) {
+      state.updatedAt = Date.now();
+    }
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       return true;
     } catch (e) {
       console.warn('Failed to save state to localStorage:', e);
+      return false;
+    }
+  }
+
+  function loadGistConfig() {
+    try {
+      const raw = window.localStorage.getItem(GIST_CONFIG_KEY);
+      if (!raw) return { gistId: '', token: '' };
+      const parsed = JSON.parse(raw);
+      return {
+        gistId: String((parsed && parsed.gistId) || '').trim(),
+        token: String((parsed && parsed.token) || '').trim()
+      };
+    } catch (e) {
+      return { gistId: '', token: '' };
+    }
+  }
+
+  function saveGistConfig(cfg) {
+    const clean = {
+      gistId: String((cfg && cfg.gistId) || '').trim(),
+      token: String((cfg && cfg.token) || '').trim()
+    };
+    try {
+      window.localStorage.setItem(GIST_CONFIG_KEY, JSON.stringify(clean));
+      return true;
+    } catch (e) {
       return false;
     }
   }
@@ -79,6 +112,7 @@
       throw new Error('JSON 文件格式不正确，未找到学习进度字段 (records)。');
     }
     const clean = createDefaultState();
+    clean.updatedAt = Number(parsed.updatedAt || data.updatedAt) || 0;
     clean.settings = Object.assign({}, DEFAULT_SETTINGS, data.settings || {});
     clean.records = data.records || {};
     clean.dailySession = data.dailySession || null;
@@ -110,10 +144,13 @@
 
   global.CET6Storage = {
     STORAGE_KEY: STORAGE_KEY,
+    GIST_CONFIG_KEY: GIST_CONFIG_KEY,
     DEFAULT_SETTINGS: DEFAULT_SETTINGS,
     createDefaultState: createDefaultState,
     loadState: loadState,
     saveState: saveState,
+    loadGistConfig: loadGistConfig,
+    saveGistConfig: saveGistConfig,
     exportBackup: exportBackup,
     parseImportedJson: parseImportedJson,
     computeStreak: computeStreak

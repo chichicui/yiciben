@@ -7,6 +7,7 @@
   const FSRS = window.CET6FSRS;
   const Speech = window.CET6Speech;
   const Storage = window.CET6Storage;
+  const Sync = window.CET6Sync;
 
   const TIER_SHORT_NAMES = {
     1: '第一梯队 · 传统文化',
@@ -52,6 +53,15 @@
 
   // DOM Cache
   const el = {
+    // Mobile topbar & drawer
+    sidebar: document.getElementById('app-sidebar'),
+    sidebarBackdrop: document.getElementById('sidebar-backdrop'),
+    btnOpenDrawer: document.getElementById('btn-open-drawer'),
+    btnCloseDrawer: document.getElementById('btn-close-drawer'),
+    mobileNavStudy: document.getElementById('mobile-nav-study'),
+    mobileNavStats: document.getElementById('mobile-nav-stats'),
+    mobileSyncDot: document.getElementById('mobile-sync-dot'),
+
     // Sidebar
     navStudy: document.getElementById('nav-study'),
     navStats: document.getElementById('nav-stats'),
@@ -67,6 +77,12 @@
     autoSpeakToggle: document.getElementById('auto-speak-toggle'),
     speechRateVal: document.getElementById('speech-rate-val'),
     speechRatePills: document.getElementById('speech-rate-pills'),
+    gistIdInput: document.getElementById('gist-id-input'),
+    gistTokenInput: document.getElementById('gist-token-input'),
+    btnGistUpload: document.getElementById('btn-gist-upload'),
+    btnGistPull: document.getElementById('btn-gist-pull'),
+    gistSyncStatus: document.getElementById('gist-sync-status'),
+    gistSyncText: document.getElementById('gist-sync-text'),
     btnExport: document.getElementById('btn-export'),
     btnImport: document.getElementById('btn-import'),
     importFileInput: document.getElementById('import-file-input'),
@@ -265,7 +281,14 @@
     el.themeLabel.textContent = t === 'dark' ? '切换清爽浅色模式' : '切换深色护眼模式';
   }
 
-  function syncQueueAndPersist() {
+  function persistLearningMutation() {
+    Storage.saveState(state, true);
+    if (Sync && Sync.isConfigured()) {
+      Sync.scheduleAutoUpload(function () { return state; });
+    }
+  }
+
+  function syncQueueAndPersist(touchMutation) {
     todayKey = FSRS.getTodayKey();
     state.dailySession = FSRS.syncDailySession(
       WORDS,
@@ -274,7 +297,70 @@
       state.settings,
       todayKey
     );
-    Storage.saveState(state);
+    if (touchMutation) {
+      persistLearningMutation();
+    } else {
+      Storage.saveState(state, false);
+    }
+  }
+
+  function openMobileDrawer() {
+    if (!el.sidebar) return;
+    el.sidebar.classList.add('drawer-open');
+    el.sidebarBackdrop.classList.remove('hidden');
+  }
+
+  function closeMobileDrawer() {
+    if (!el.sidebar) return;
+    el.sidebar.classList.remove('drawer-open');
+    el.sidebarBackdrop.classList.add('hidden');
+  }
+
+  function renderSyncStatus(status) {
+    if (!status) return;
+    el.gistSyncStatus.setAttribute('data-state', status.state || 'idle');
+    el.gistSyncText.textContent = status.message || '未配置云同步';
+
+    if (el.mobileSyncDot) {
+      if (Sync && Sync.isConfigured()) {
+        el.mobileSyncDot.classList.remove('hidden', 'syncing', 'error');
+        if (status.state === 'syncing') el.mobileSyncDot.classList.add('syncing');
+        else if (status.state === 'error') el.mobileSyncDot.classList.add('error');
+      } else {
+        el.mobileSyncDot.classList.add('hidden');
+      }
+    }
+  }
+
+  async function pullFromGistIfNewer(isAuto) {
+    if (!Sync) return;
+    const res = await Sync.pullNow(state.updatedAt || 0, {
+      isAuto: Boolean(isAuto),
+      silentIfUnconfigured: Boolean(isAuto)
+    });
+    if (!res || res.skipped || res.action === 'throttled') return;
+
+    if (!res.ok) {
+      if (!isAuto) showToast('拉取失败：' + res.error, 'error');
+      return;
+    }
+
+    if (res.action === 'updated' && res.remoteState) {
+      Speech.stopAllSpeech();
+      state = res.remoteState;
+      resetCardState();
+      el.dictationInput.value = '';
+      syncQueueAndPersist(false);
+      if (currentView === 'study') renderStudyView();
+      else renderStatsAndLexicon();
+      showToast('☁️ 已拉取云端最新进度', 'success');
+    } else if (!isAuto) {
+      if (res.action === 'empty') {
+        showToast('云端尚无 yiciben-sync.json，请先点击「立即上传」', 'warn');
+      } else {
+        showToast('本地进度已是最新（云端未更新，未覆盖本地）', 'success');
+      }
+    }
   }
 
   function finalizePendingAnswerBeforeQueueSync() {
@@ -616,7 +702,7 @@
       el.rateSub3.textContent = '进度归零 (0/' + forgotTarget + ') · 2词后重测';
     }
 
-    if (isDictation && currentView === 'study') {
+    if (isDictation && currentView === 'study' && window.innerWidth >= 768) {
       setTimeout(function () {
         if (cardState.phase === 'front' && currentView === 'study' && !modalWordId) {
           el.dictationInput.focus();
@@ -984,7 +1070,7 @@
 
     state.totalReviews = (state.totalReviews || 0) + 1;
     updateDailyHistoryRecord();
-    Storage.saveState(state);
+    persistLearningMutation();
 
     const wasFront = cardState.phase === 'front';
     cardState.phase = 'answer';
@@ -1094,15 +1180,18 @@
     advanceCurrentQueueItem();
     resetCardState();
     el.dictationInput.value = '';
-    Storage.saveState(state);
+    persistLearningMutation();
     renderStudyView();
   }
 
   function switchView(view) {
     currentView = view;
     Speech.stopAllAudio();
+    closeMobileDrawer();
     el.navStudy.classList.toggle('active', view === 'study');
     el.navStats.classList.toggle('active', view === 'stats');
+    if (el.mobileNavStudy) el.mobileNavStudy.classList.toggle('active', view === 'study');
+    if (el.mobileNavStats) el.mobileNavStats.classList.toggle('active', view === 'stats');
     el.viewStudy.classList.toggle('active', view === 'study');
     el.viewStats.classList.toggle('active', view === 'stats');
 
@@ -1402,7 +1491,7 @@
     }
     finalizePendingAnswerBeforeQueueSync();
     state.settings.dailyLimit = parsed;
-    syncQueueAndPersist();
+    syncQueueAndPersist(true);
     if (currentView === 'study') renderStudyView();
     else renderStatsAndLexicon();
 
@@ -1424,6 +1513,46 @@
     el.navStats.addEventListener('click', function () { switchView('stats'); });
     el.btnBackStudy.addEventListener('click', function () { switchView('study'); });
     el.btnGoStats.addEventListener('click', function () { switchView('stats'); });
+    if (el.mobileNavStudy) el.mobileNavStudy.addEventListener('click', function () { switchView('study'); });
+    if (el.mobileNavStats) el.mobileNavStats.addEventListener('click', function () { switchView('stats'); });
+    if (el.btnOpenDrawer) el.btnOpenDrawer.addEventListener('click', openMobileDrawer);
+    if (el.btnCloseDrawer) el.btnCloseDrawer.addEventListener('click', closeMobileDrawer);
+    if (el.sidebarBackdrop) el.sidebarBackdrop.addEventListener('click', closeMobileDrawer);
+
+    // GitHub Gist Cloud Sync bindings
+    function persistGistInputs() {
+      if (!Sync) return;
+      Sync.saveConfig(el.gistIdInput.value, el.gistTokenInput.value);
+    }
+    el.gistIdInput.addEventListener('change', persistGistInputs);
+    el.gistTokenInput.addEventListener('change', persistGistInputs);
+    el.gistIdInput.addEventListener('blur', persistGistInputs);
+    el.gistTokenInput.addEventListener('blur', persistGistInputs);
+
+    el.btnGistUpload.addEventListener('click', async function () {
+      persistGistInputs();
+      if (!state.updatedAt) {
+        state.updatedAt = Date.now();
+        Storage.saveState(state, false);
+      }
+      const res = await Sync.uploadNow(state);
+      if (res && res.ok) {
+        showToast('☁️ 已上传最新进度至 GitHub Gist', 'success');
+      } else if (res && res.error) {
+        showToast('上传失败：' + res.error, 'error');
+      }
+    });
+
+    el.btnGistPull.addEventListener('click', function () {
+      persistGistInputs();
+      pullFromGistIfNewer(false);
+    });
+
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'visible') {
+        pullFromGistIfNewer(true);
+      }
+    });
 
     // Uncapped daily limit input + presets (20 / 50 / 100 / 300)
     el.btnApplyLimit.addEventListener('click', function () {
@@ -1447,7 +1576,7 @@
       const passes = Number(btn.dataset.passes) === 4 ? 4 : 3;
       if (passes === getForgotThreshold()) return;
       state.settings.forgotRequiredPasses = passes;
-      Storage.saveState(state);
+      persistLearningMutation();
       renderStudyView();
       showToast(
         passes === 4
@@ -1511,7 +1640,7 @@
           }
           state = imported;
           resetCardState();
-          syncQueueAndPersist();
+          syncQueueAndPersist(true);
           if (currentView === 'study') renderStudyView();
           else renderStatsAndLexicon();
           showToast('已成功导入备份进度（' + count + ' 条词条记录）', 'success');
@@ -1534,7 +1663,7 @@
       state = Storage.createDefaultState();
       state.settings.theme = keepTheme;
       resetCardState();
-      syncQueueAndPersist();
+      syncQueueAndPersist(true);
       renderStatsAndLexicon();
       showToast('已重置全部学习进度', 'warn');
     });
@@ -1648,7 +1777,7 @@
         delete state.dailySession.completedMeta[modalWordId];
         state.dailySession.queue = state.dailySession.queue.filter(function (it) { return it.wordId !== modalWordId; });
       }
-      syncQueueAndPersist();
+      syncQueueAndPersist(true);
       openWordModal(modalWordId);
       renderStatsAndLexicon();
       showToast('已重置该词的学习进度', 'success');
@@ -1680,9 +1809,10 @@
 
       if (currentView !== 'study') return;
 
-      // Allow pressing Enter inside the daily-limit numeric input to apply immediately
-      if (document.activeElement === el.limitInput) {
-        if (code === 'Enter' || code === 'NumpadEnter' || key === 'Enter') {
+      // Allow normal typing/Tab inside sidebar settings inputs (daily limit, Gist ID, Gist Token)
+      const activeTop = document.activeElement;
+      if (activeTop === el.limitInput || activeTop === el.gistIdInput || activeTop === el.gistTokenInput) {
+        if (activeTop === el.limitInput && (code === 'Enter' || code === 'NumpadEnter' || key === 'Enter')) {
           e.preventDefault();
           el.limitInput.blur();
           handleDailyLimitChange(el.limitInput.value, true);
@@ -1817,9 +1947,27 @@
         modalWordId: modalWordId
       };
     });
-    syncQueueAndPersist();
+
+    if (Sync) {
+      Sync.setStatusListener(renderSyncStatus);
+      const cfg = Sync.getConfig();
+      el.gistIdInput.value = cfg.gistId;
+      el.gistTokenInput.value = cfg.token;
+      renderSyncStatus(
+        cfg.gistId && cfg.token
+          ? { state: 'idle', message: '已配置云同步（准备同步）' }
+          : { state: 'idle', message: '未配置云同步' }
+      );
+    }
+
+    syncQueueAndPersist(false);
     bindEvents();
     renderStudyView();
+
+    // Auto-pull newer progress from GitHub Gist on startup if configured
+    if (Sync && Sync.isConfigured()) {
+      pullFromGistIfNewer(true);
+    }
   }
 
   init();

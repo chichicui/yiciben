@@ -2,22 +2,48 @@
 <html lang="zh-CN" data-theme="light">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="译词本" />
+  <meta name="theme-color" content="#13966e" />
   <title>译词本</title>
-  <link rel="icon" type="image/x-icon" href="assets/yiciben.ico" />
-  <link rel="shortcut icon" href="assets/yiciben.ico" />
-  <link rel="stylesheet" href="css/style.css" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png" />
+  <link rel="icon" type="image/x-icon" href="./assets/yiciben.ico" />
+  <link rel="shortcut icon" href="./assets/yiciben.ico" />
+  <link rel="stylesheet" href="./css/style.css" />
 </head>
 <body>
   <div class="app-shell">
-    <!-- Left Sidebar -->
-    <aside class="sidebar">
+    <!-- Mobile Top App Bar (visible only below 768px) -->
+    <header class="mobile-topbar" aria-label="移动端导航栏">
+      <div class="mobile-brand">
+        <div class="brand-mark mini" aria-hidden="true">译</div>
+        <span class="mobile-brand-title">译词本</span>
+      </div>
+      <div class="mobile-nav-actions">
+        <button type="button" class="mobile-tab-btn active" data-view="study" id="mobile-nav-study">背词</button>
+        <button type="button" class="mobile-tab-btn" data-view="stats" id="mobile-nav-stats">统计</button>
+        <button type="button" class="mobile-menu-btn" id="btn-open-drawer" aria-label="打开设置与云同步">
+          <span>⚙️ 设置</span>
+          <span class="mobile-sync-dot hidden" id="mobile-sync-dot" aria-hidden="true"></span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Mobile Drawer Backdrop -->
+    <div class="sidebar-backdrop hidden" id="sidebar-backdrop"></div>
+
+    <!-- Left Sidebar (Desktop fixed sidebar / Mobile slide-over drawer) -->
+    <aside class="sidebar" id="app-sidebar">
       <div class="brand">
         <div class="brand-mark" aria-hidden="true">译</div>
         <div class="brand-text">
           <h1>CET-6 译词本</h1>
           <p>六级翻译高频 300 词 · FSRS</p>
         </div>
+        <button type="button" class="drawer-close-btn" id="btn-close-drawer" aria-label="关闭设置面板">×</button>
       </div>
 
       <nav class="nav-menu" aria-label="主导航">
@@ -109,6 +135,42 @@
             <button type="button" class="rate-btn active" data-rate="0.95">标准 0.95x</button>
             <button type="button" class="rate-btn" data-rate="1.1">较快 1.1x</button>
           </div>
+        </div>
+
+        <!-- GitHub Gist Cloud Sync -->
+        <div class="control-block sync-block" aria-label="云同步（GitHub Gist）">
+          <div class="control-header">
+            <span>☁️ 云同步（GitHub Gist）</span>
+          </div>
+          <div class="sync-fields">
+            <input
+              type="text"
+              id="gist-id-input"
+              autocomplete="off"
+              autocapitalize="off"
+              spellcheck="false"
+              placeholder="Gist ID（如 a1b2c3...）"
+              aria-label="GitHub Gist ID"
+            />
+            <input
+              type="password"
+              id="gist-token-input"
+              autocomplete="off"
+              autocapitalize="off"
+              spellcheck="false"
+              placeholder="GitHub Token（仅存于本机）"
+              aria-label="GitHub Personal Access Token"
+            />
+          </div>
+          <div class="sync-actions">
+            <button type="button" class="sync-btn primary" id="btn-gist-upload">⬆ 立即上传</button>
+            <button type="button" class="sync-btn" id="btn-gist-pull">⬇ 立即拉取</button>
+          </div>
+          <div class="sync-status-row" id="gist-sync-status" data-state="idle">
+            <span class="sync-dot" aria-hidden="true"></span>
+            <span class="sync-status-text" id="gist-sync-text">未配置云同步</span>
+          </div>
+          <span class="toggle-desc">保存于本机 localStorage，学习变动后 2 秒自动上传 yiciben-sync.json</span>
         </div>
       </section>
 
@@ -504,12 +566,13 @@
   <!-- Toast Notification -->
   <div class="toast-container" id="toast-container" aria-live="polite"></div>
 
-  <!-- Offline Classic Scripts (zero CORS on file://) -->
-  <script src="data/words.js"></script>
-  <script src="js/matcher.js"></script>
-  <script src="js/fsrs.js"></script>
-  <script src="js/speech.js"></script>
-  <script src="js/storage.js"></script>
-  <script src="js/app.js"></script>
+  <!-- Offline Classic Scripts (relative paths for GitHub Pages subpath & file://) -->
+  <script src="./data/words.js"></script>
+  <script src="./js/matcher.js"></script>
+  <script src="./js/fsrs.js"></script>
+  <script src="./js/speech.js"></script>
+  <script src="./js/storage.js"></script>
+  <script src="./js/sync.js"></script>
+  <script src="./js/app.js"></script>
 </body>
 </html>
