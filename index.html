@@ -16,17 +16,17 @@
 </head>
 <body>
   <div class="app-shell">
-    <!-- Mobile Top App Bar (visible only below 768px) -->
+    <!-- Mobile Top App Bar (visible only <= 768px) -->
     <header class="mobile-topbar" aria-label="移动端导航栏">
-      <div class="mobile-brand">
+      <div class="mobile-brand" id="mobile-brand-home">
         <div class="brand-mark mini" aria-hidden="true">译</div>
         <span class="mobile-brand-title">译词本</span>
       </div>
       <div class="mobile-nav-actions">
-        <button type="button" class="mobile-tab-btn active" data-view="study" id="mobile-nav-study">背词</button>
-        <button type="button" class="mobile-tab-btn" data-view="stats" id="mobile-nav-stats">统计</button>
-        <button type="button" class="mobile-menu-btn" id="btn-open-drawer" aria-label="打开设置与云同步">
-          <span>⚙️ 设置</span>
+        <button type="button" class="mobile-link-btn active" data-view="study" id="mobile-nav-study">背词</button>
+        <button type="button" class="mobile-link-btn" data-view="stats" id="mobile-nav-stats">统计</button>
+        <button type="button" class="mobile-link-btn" id="btn-open-drawer" aria-label="打开设置与云同步">
+          <span>设置</span>
           <span class="mobile-sync-dot hidden" id="mobile-sync-dot" aria-hidden="true"></span>
         </button>
       </div>
@@ -223,6 +223,10 @@
                 <span>🛡️ 延后 <strong id="top-defer-count">0</strong> 词</span>
               </div>
             </div>
+            <div class="mobile-progress-row" id="mobile-progress-row">
+              <span class="mobile-progress-ratio"><strong id="mobile-done-count">0</strong> / <span id="mobile-target-count">30</span></span>
+              <span class="mobile-queue-brief" id="mobile-queue-brief">新 30</span>
+            </div>
             <div class="progress-track" aria-label="今日学习进度条">
               <div class="track-seg seg-done" id="bar-done" style="width: 0%"></div>
               <div class="track-seg seg-review" id="bar-review" style="width: 0%"></div>
@@ -256,6 +260,13 @@
               <div class="card-meta-right">
                 <span class="fsrs-mini hidden" id="card-fsrs-mini"></span>
                 <span class="source-badge" id="card-source-badge">今日新学</span>
+              </div>
+              <div class="mobile-card-header-row">
+                <span class="mobile-card-meta" id="mobile-card-meta">#001 · 历史渊源与文化象征</span>
+                <div class="mobile-card-right">
+                  <span class="mobile-extra-tag hidden" id="mobile-extra-tag"></span>
+                  <div class="mobile-con-dots hidden" id="mobile-con-dots" aria-label="巩固进度"></div>
+                </div>
               </div>
             </div>
 
@@ -334,8 +345,8 @@
                 <div class="answer-en-block">
                   <div class="answer-en-main">
                     <h2 class="answer-en-text" id="answer-en">date back to</h2>
-                    <button type="button" class="audio-pill-btn" id="btn-speak-word" title="朗读目标词组">
-                      🔊 读词
+                    <button type="button" class="audio-pill-btn" id="btn-speak-word" title="朗读目标词组" aria-label="朗读目标词组">
+                      🔊<span class="btn-text-desktop"> 读词</span>
                     </button>
                   </div>
                   <div class="accepted-answers hidden" id="answer-variants"></div>
@@ -344,9 +355,9 @@
                 <!-- Example Sentence Comparison -->
                 <div class="example-box">
                   <div class="example-header">
-                    <span>真题例句对照</span>
-                    <button type="button" class="audio-pill-btn small" id="btn-speak-example" title="朗读英文真题例句">
-                      🔊 读例句
+                    <span>真题例句</span>
+                    <button type="button" class="audio-pill-btn small" id="btn-speak-example" title="朗读英文真题例句" aria-label="朗读英文真题例句">
+                      🔊<span class="btn-text-desktop"> 读例句</span>
                     </button>
                   </div>
                   <p class="example-en" id="answer-example-en"></p>
@@ -389,10 +400,10 @@
               <div class="answer-dock hidden" id="answer-dock">
                 <div class="answer-dock-left">
                   <button type="button" class="undo-btn hidden" id="btn-undo-know">
-                    ↩ 记错了，改判忘记 <kbd>Z</kbd>
+                    ↩ 记错了<span class="btn-text-desktop">，改判忘记</span> <kbd>Z</kbd>
                   </button>
                   <div class="rerate-group hidden" id="rerate-group">
-                    <span class="rerate-label">快速改判：</span>
+                    <span class="rerate-label">改判：</span>
                     <button type="button" class="rerate-chip" data-rerate="1">认识 <kbd>1</kbd></button>
                     <button type="button" class="rerate-chip" data-rerate="2">模糊 <kbd>2</kbd></button>
                     <button type="button" class="rerate-chip" data-rerate="3">忘记 <kbd>3</kbd></button>
@@ -400,8 +411,8 @@
                 </div>
 
                 <div class="answer-dock-right">
-                  <button type="button" class="secondary-action-btn" id="btn-replay-all" title="重读单词和例句">
-                    🔊 重读 <kbd>R</kbd>
+                  <button type="button" class="secondary-action-btn" id="btn-replay-all" title="重读单词和例句" aria-label="重读单词和例句">
+                    🔊<span class="btn-text-desktop"> 重读</span> <kbd>R</kbd>
                   </button>
                   <button type="button" class="primary-next-btn" id="btn-next-word">
                     下一词 <kbd>Enter / Space</kbd> →

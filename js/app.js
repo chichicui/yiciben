@@ -61,6 +61,12 @@
     mobileNavStudy: document.getElementById('mobile-nav-study'),
     mobileNavStats: document.getElementById('mobile-nav-stats'),
     mobileSyncDot: document.getElementById('mobile-sync-dot'),
+    mobileDoneCount: document.getElementById('mobile-done-count'),
+    mobileTargetCount: document.getElementById('mobile-target-count'),
+    mobileQueueBrief: document.getElementById('mobile-queue-brief'),
+    mobileCardMeta: document.getElementById('mobile-card-meta'),
+    mobileExtraTag: document.getElementById('mobile-extra-tag'),
+    mobileConDots: document.getElementById('mobile-con-dots'),
 
     // Sidebar
     navStudy: document.getElementById('nav-study'),
@@ -448,6 +454,17 @@
     el.topExtraCount.textContent = pendingExtra;
     el.navRemainingBadge.textContent = totalRemaining;
 
+    // Mobile minimal single-line progress bar: show only non-zero categories
+    if (el.mobileDoneCount) {
+      el.mobileDoneCount.textContent = doneCount;
+      el.mobileTargetCount.textContent = target;
+      const briefParts = [];
+      if (pendingDue > 0) briefParts.push('复 ' + pendingDue);
+      if (pendingNew > 0) briefParts.push('新 ' + pendingNew);
+      if (pendingExtra > 0) briefParts.push('加 ' + pendingExtra);
+      el.mobileQueueBrief.textContent = briefParts.length ? briefParts.join(' · ') : '已完成';
+    }
+
     if (pendingEarly > 0 && pendingExcess > 0) {
       el.topExtraPill.title = '其中：提前复习 ' + pendingEarly + ' 词 · 超额加练 ' + pendingExcess + ' 词';
     } else if (pendingExcess > 0) {
@@ -600,6 +617,33 @@
     renderSourceBadge(item);
     renderConsolidationStrip(item);
 
+    // Mobile minimal single-line header: "#073 · Category" + compact ●●●○ dots for re-queued words
+    if (el.mobileCardMeta) {
+      el.mobileCardMeta.textContent = '#' + pad3(word.id) + ' · ' + word.category;
+      if (item.requiredPasses > 1) {
+        const req = item.requiredPasses;
+        const passed = Math.min(item.passCount || 0, req);
+        let mDots = '';
+        for (let d = 0; d < req; d++) {
+          mDots += '<span class="m-dot' + (d < passed ? ' filled' : '') + '"></span>';
+        }
+        el.mobileConDots.innerHTML = mDots;
+        el.mobileConDots.classList.remove('hidden');
+      } else {
+        el.mobileConDots.classList.add('hidden');
+      }
+
+      if (item.source === 'excess') {
+        el.mobileExtraTag.textContent = '超额';
+        el.mobileExtraTag.classList.remove('hidden');
+      } else if (item.source === 'early') {
+        el.mobileExtraTag.textContent = '提前';
+        el.mobileExtraTag.classList.remove('hidden');
+      } else {
+        el.mobileExtraTag.classList.add('hidden');
+      }
+    }
+
     if (rec && rec.reps > 0) {
       const R = Math.round(FSRS.getRetrievability(rec, todayKey) * 100);
       el.cardFsrsMini.textContent = '稳定度 ' + rec.stability + '天 · 提取率 ' + R + '% · 阶段 ' + rec.stage;
@@ -718,6 +762,7 @@
     el.answerDock.classList.remove('hidden');
 
     // Feedback banner (dictation check, hint-assisted, or undo)
+    // Provides full detail on desktop (.fb-desktop) and crisp single-line status on mobile (.fb-mobile)
     el.feedbackBanner.className = 'feedback-banner';
     const outcome = cardState.turnOutcome;
     const forgotTarget = getForgotThreshold();
@@ -725,43 +770,47 @@
     if (cardState.undoneFromKnow) {
       el.feedbackBanner.classList.add('undo');
       el.feedbackBanner.innerHTML =
-        '<span>↩ 已撤销「认识」并改判为「忘记」，进度重置为 <strong>0 / ' +
+        '<span class="fb-desktop">↩ 已撤销「认识」并改判为「忘记」，进度重置为 <strong>0 / ' +
         item.requiredPasses +
-        '</strong>，将在 <strong>2 个词后</strong> 开始第 1 次重测。</span>';
+        '</strong>，将在 <strong>2 个词后</strong> 开始第 1 次重测。</span>' +
+        '<span class="fb-mobile">↩ 已改判忘记 · 2词后重测 (0/' + item.requiredPasses + ')</span>';
     } else if (cardState.dictationResult) {
+      const safeInput = Matcher.escapeHtml(cardState.dictationResult.userInput);
       if (cardState.dictationResult.matched) {
         if (outcome === 'hint_hold') {
           el.feedbackBanner.classList.add('info');
           el.feedbackBanner.innerHTML =
-            '<span>💡 拼写正确（<strong>' +
-            Matcher.escapeHtml(cardState.dictationResult.userInput) +
-            '</strong>），但作答前查看了提示</span><span>不计无提示通过（当前 ' +
-            item.passCount + '/' + item.requiredPasses + '）</span>';
+            '<span class="fb-desktop">💡 拼写正确（<strong>' + safeInput +
+            '</strong>），但作答前查看了提示</span><span class="fb-desktop fb-right">不计无提示通过（当前 ' +
+            item.passCount + '/' + item.requiredPasses + '）</span>' +
+            '<span class="fb-mobile">💡 已看提示 · 进度保持 ' + item.passCount + '/' + item.requiredPasses + '</span>';
         } else if (outcome === 'progress') {
           el.feedbackBanner.classList.add('ok');
           el.feedbackBanner.innerHTML =
-            '<span>✓ 无提示默写正确！巩固进度 <strong>' +
+            '<span class="fb-desktop">✓ 无提示默写正确！巩固进度 <strong>' +
             item.passCount + ' / ' + item.requiredPasses +
-            '</strong></span><span>将在 ' + cardState.nextGap + ' 个词后进入下一档重测</span>';
+            '</strong></span><span class="fb-desktop fb-right">将在 ' + cardState.nextGap + ' 个词后进入下一档重测</span>' +
+            '<span class="fb-mobile">✓ 默写正确 · 巩固 ' + item.passCount + '/' + item.requiredPasses + '</span>';
         } else {
           el.feedbackBanner.classList.add('ok');
           el.feedbackBanner.innerHTML =
-            '<span>✓ 无提示默写正确！你的输入：<strong>' +
-            Matcher.escapeHtml(cardState.dictationResult.userInput) +
-            '</strong></span><span>今日已过关</span>';
+            '<span class="fb-desktop">✓ 无提示默写正确！你的输入：<strong>' + safeInput +
+            '</strong></span><span class="fb-desktop fb-right">今日已过关</span>' +
+            '<span class="fb-mobile">✓ 默写正确 · 已过关</span>';
         }
       } else {
         el.feedbackBanner.classList.add('wrong');
         el.feedbackBanner.innerHTML =
-          '<span>✗ 默写有差异 · 你的输入：<strong>' +
-          Matcher.escapeHtml(cardState.dictationResult.userInput) +
-          '</strong></span><span>巩固门槛 ' + forgotTarget + ' 次 · 进度归零 (0/' + item.requiredPasses + ')</span>';
+          '<span class="fb-desktop">✗ 默写有差异 · 你的输入：<strong>' + safeInput +
+          '</strong></span><span class="fb-desktop fb-right">巩固门槛 ' + forgotTarget + ' 次 · 进度归零 (0/' + item.requiredPasses + ')</span>' +
+          '<span class="fb-mobile">✕ 你的输入：' + safeInput + '</span>';
       }
     } else if (outcome === 'hint_hold') {
       el.feedbackBanner.classList.add('info');
       el.feedbackBanner.innerHTML =
-        '<span>💡 本轮使用了提示，需在无提示状态下重新验证</span><span>当前进度 ' +
-        item.passCount + ' / ' + item.requiredPasses + '</span>';
+        '<span class="fb-desktop">💡 本轮使用了提示，需在无提示状态下重新验证</span><span class="fb-desktop fb-right">当前进度 ' +
+        item.passCount + ' / ' + item.requiredPasses + '</span>' +
+        '<span class="fb-mobile">💡 已看提示 · 保持 ' + item.passCount + '/' + item.requiredPasses + '</span>';
     } else {
       el.feedbackBanner.classList.add('hidden');
     }

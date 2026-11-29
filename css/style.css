@@ -2375,19 +2375,28 @@ input[type="range"] {
   50% { opacity: 0.4; transform: scale(0.82); }
 }
 
-/* ==================== MOBILE-ONLY SHELL ELEMENTS (HIDDEN ON DESKTOP) ==================== */
+/* ==================== MOBILE-ONLY SHELL ELEMENTS (HIDDEN ON DESKTOP > 768px) ==================== */
 .mobile-topbar,
 .sidebar-backdrop,
-.drawer-close-btn {
+.drawer-close-btn,
+.mobile-progress-row,
+.mobile-card-header-row,
+.fb-mobile {
   display: none;
 }
 
-/* ==================== IPHONE SAFARI / MOBILE RESPONSIVE (< 768px) ==================== */
-@media (max-width: 767px) {
+.fb-right {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* ==================== MAIMEMO-STYLE MINIMAL MOBILE UI (<= 768px) ==================== */
+@media (max-width: 768px) {
   html,
   body {
     height: 100%;
     overflow-x: hidden;
+    background: var(--bg-card);
     -webkit-text-size-adjust: 100%;
   }
 
@@ -2398,15 +2407,16 @@ input[type="range"] {
     height: 100dvh;
     height: 100vh;
     overflow: hidden;
+    background: var(--bg-card);
   }
 
-  /* Mobile Top App Bar */
+  /* 1. Ultra-compact 44px Top App Bar */
   .mobile-topbar {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
-    padding: calc(10px + env(safe-area-inset-top, 0px)) 14px 10px;
+    height: calc(44px + env(safe-area-inset-top, 0px));
+    padding: env(safe-area-inset-top, 0px) 14px 0;
     background: var(--bg-card);
     border-bottom: 1px solid var(--border);
     flex-shrink: 0;
@@ -2416,70 +2426,68 @@ input[type="range"] {
   .mobile-brand {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 7px;
   }
 
   .brand-mark.mini {
-    width: 30px;
-    height: 30px;
-    border-radius: 8px;
-    font-size: 15px;
-    box-shadow: 0 2px 6px rgba(19, 150, 110, 0.25);
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    font-size: 13px;
+    box-shadow: none;
   }
 
   .mobile-brand-title {
-    font-size: 16px;
+    font-size: 15px;
     font-weight: 800;
     letter-spacing: 0.2px;
+    color: var(--text-primary);
   }
 
   .mobile-nav-actions {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 4px;
   }
 
-  .mobile-tab-btn,
-  .mobile-menu-btn {
+  .mobile-link-btn {
     display: inline-flex;
     align-items: center;
-    justify-content: center;
-    gap: 5px;
-    min-height: 36px;
-    padding: 6px 12px;
-    border-radius: 10px;
-    border: 1px solid var(--border-strong);
-    background: var(--bg-subtle);
+    gap: 4px;
+    height: 32px;
+    padding: 0 9px;
+    border: none;
+    border-radius: 7px;
+    background: transparent;
     color: var(--text-secondary);
     font-size: 13.5px;
-    font-weight: 700;
+    font-weight: 600;
     cursor: pointer;
-    position: relative;
     -webkit-tap-highlight-color: transparent;
   }
 
-  .mobile-tab-btn.active {
-    background: var(--brand);
-    border-color: var(--brand);
-    color: #ffffff;
+  .mobile-link-btn.active {
+    color: var(--brand);
+    font-weight: 700;
+    background: var(--brand-soft);
   }
 
   .mobile-sync-dot {
-    width: 7px;
-    height: 7px;
+    width: 6px;
+    height: 6px;
     border-radius: 50%;
     background: var(--know);
+    display: inline-block;
   }
-  .mobile-sync-dot.syncing { background: var(--early); }
+  .mobile-sync-dot.syncing { background: var(--early); animation: syncPulse 1s infinite; }
   .mobile-sync-dot.error { background: var(--forgot); }
 
-  /* Sidebar becomes slide-over drawer */
+  /* Slide-over Settings Drawer */
   .sidebar-backdrop {
     display: block;
     position: fixed;
     inset: 0;
-    background: rgba(15, 23, 20, 0.48);
-    backdrop-filter: blur(2px);
+    background: rgba(15, 23, 20, 0.45);
     z-index: 90;
   }
 
@@ -2488,13 +2496,13 @@ input[type="range"] {
     top: 0;
     left: 0;
     bottom: 0;
-    width: 86vw;
-    max-width: 330px;
+    width: 84vw;
+    max-width: 320px;
     z-index: 100;
     padding: calc(16px + env(safe-area-inset-top, 0px)) 16px calc(20px + env(safe-area-inset-bottom, 0px));
     transform: translateX(-105%);
-    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
-    box-shadow: 8px 0 32px rgba(0, 0, 0, 0.22);
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    box-shadow: 6px 0 28px rgba(0, 0, 0, 0.18);
     border-right: 1px solid var(--border);
   }
 
@@ -2507,13 +2515,13 @@ input[type="range"] {
     align-items: center;
     justify-content: center;
     margin-left: auto;
-    width: 34px;
-    height: 34px;
-    border-radius: 9px;
-    border: 1px solid var(--border-strong);
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
     background: var(--bg-subtle);
     color: var(--text-secondary);
-    font-size: 20px;
+    font-size: 19px;
     line-height: 1;
     cursor: pointer;
   }
@@ -2523,88 +2531,160 @@ input[type="range"] {
     flex: 1;
     height: auto;
     min-height: 0;
+    background: var(--bg-card);
   }
 
-  /* Hide desktop keyboard shortcut bar & <kbd> pills on phone */
+  /* Hide desktop-only clutter, verbose bars, algorithm badges, and shortcut hints */
   .shortcut-bar,
   .study-card kbd,
   .dictation-tip,
-  .kbd-mini {
+  .kbd-mini,
+  .btn-text-desktop,
+  .progress-metrics,
+  .topbar-right-stats,
+  .card-meta-left,
+  .card-meta-right,
+  .consolidation-strip,
+  .multi-answer-note,
+  .accepted-answers,
+  .schedule-banner,
+  .fb-desktop {
     display: none !important;
   }
 
-  /* Compact Study Topbar */
+  /* 1b. Single-Line Minimal Progress Strip + 4px Bar */
   .study-topbar {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 8px;
-    padding: 10px 14px;
+    padding: 7px 16px 8px;
+    gap: 0;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-card);
   }
 
-  .progress-metrics {
-    gap: 8px 12px;
+  .progress-summary {
+    max-width: 100%;
+    gap: 6px;
   }
 
-  .metric-pill {
+  .mobile-progress-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    font-size: 12.5px;
+    line-height: 1.2;
+  }
+
+  .mobile-progress-ratio {
+    font-family: var(--font-mono);
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+
+  .mobile-progress-ratio strong {
+    color: var(--brand);
+    font-size: 14px;
+    font-weight: 800;
+  }
+
+  .mobile-queue-brief {
     font-size: 12px;
+    color: var(--text-muted);
+    font-weight: 600;
+    letter-spacing: 0.2px;
   }
 
-  .metric-pill strong {
-    font-size: 13.5px;
+  .progress-track {
+    height: 4px;
+    border: none;
+    background: var(--bg-hover);
   }
 
-  .topbar-right-stats {
-    display: none;
-  }
-
-  /* Full-width Study Card */
+  /* 2. Flat, Unboxed Study Workspace (Zero nested card-in-card oppression) */
   .study-workspace {
     align-items: stretch;
     justify-content: flex-start;
-    padding: 10px 12px calc(14px + env(safe-area-inset-bottom, 0px));
+    padding: 0;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
+    background: var(--bg-card);
   }
 
   .study-card {
     max-width: 100%;
     min-height: 0;
-    border-radius: 16px;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    background: var(--bg-card);
     flex: 1;
   }
 
+  /* Minimal Card Header: "#073 · Category" + ●●●○ dots */
   .card-header {
-    padding: 11px 14px;
-    gap: 6px;
+    padding: 10px 16px 4px;
+    background: transparent;
+    border-bottom: none;
   }
 
-  .tier-badge,
-  .category-badge,
-  .source-badge {
+  .mobile-card-header-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    width: 100%;
+  }
+
+  .mobile-card-meta {
+    font-size: 12px;
+    color: var(--text-muted);
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .mobile-card-right {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .mobile-extra-tag {
     font-size: 11px;
-    padding: 3px 8px;
+    font-weight: 700;
+    color: var(--early);
   }
 
-  .rank-badge,
-  .fsrs-mini {
-    font-size: 11px;
-    padding: 2px 6px;
+  .mobile-con-dots {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
   }
 
-  .consolidation-strip {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 6px;
-    padding: 9px 14px;
+  .m-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    border: 1.5px solid var(--border-strong);
+    background: transparent;
   }
 
+  .m-dot.filled {
+    border-color: var(--know);
+    background: var(--know);
+  }
+
+  /* Card Body — tight vertical rhythm so answer + example fit in 1 screen */
   .card-body {
-    padding: 20px 16px 18px;
-    gap: 16px;
+    padding: 10px 16px calc(92px + env(safe-area-inset-bottom, 0px));
+    gap: 12px;
+    justify-content: flex-start;
   }
 
   .zh-meaning {
-    font-size: 27px;
+    font-size: 25px;
+    line-height: 1.3;
+    letter-spacing: 0.2px;
   }
 
   /* CRITICAL FOR IPHONE SAFARI: >= 16px font-size prevents auto-zoom on focus! */
@@ -2617,170 +2697,273 @@ input[type="range"] {
     font-size: 16px !important;
   }
 
+  .front-zone {
+    gap: 14px;
+    justify-content: flex-start;
+    padding-top: 8px;
+  }
+
   .dictation-input-wrap {
-    padding: 5px 5px 5px 12px;
-    border-radius: 12px;
+    padding: 4px 4px 4px 12px;
+    border-radius: 11px;
+    border-width: 1.5px;
   }
 
   #dictation-input {
     font-size: 17px !important;
-    padding: 9px 0;
+    padding: 8px 0;
     min-width: 0;
   }
 
   #dictation-input::placeholder {
-    font-size: 15px;
+    font-size: 14.5px;
   }
 
   .check-btn {
-    padding: 11px 14px;
-    min-height: 44px;
+    padding: 9px 14px;
+    min-height: 40px;
+    border-radius: 8px;
     font-size: 14px;
   }
 
   .flashcard-prompt {
-    padding: 14px 14px;
-    font-size: 14px;
+    padding: 14px 12px;
+    border-radius: 10px;
+    border: none;
+    background: var(--bg-subtle);
+    font-size: 13.5px;
   }
 
-  /* Large thumb-friendly Hint button */
+  .hints-container {
+    gap: 10px;
+  }
+
+  .hint-card {
+    padding: 11px 12px;
+    border-radius: 10px;
+    border: none;
+    background: var(--bg-subtle);
+  }
+
   .hint-trigger-btn {
     width: 100%;
     justify-content: center;
-    min-height: 46px;
-    padding: 11px 16px;
-    font-size: 14.5px;
-  }
-
-  .hint-en,
-  .example-en {
-    font-size: 16px;
-    line-height: 1.55;
-  }
-
-  .hint-zh,
-  .example-zh {
+    min-height: 44px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--bg-subtle);
     font-size: 14px;
   }
 
-  .letter-mask-pill {
-    font-size: 16px;
-    padding: 5px 11px;
+  /* 3. Single-Line Compact Dictation Feedback Bar (never breaks awkwardly to 2 lines) */
+  .answer-zone {
+    gap: 10px;
   }
 
-  /* Answer page prominent audio controls for iOS tap-to-speak */
+  .feedback-banner {
+    padding: 7px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    justify-content: center;
+  }
+
+  .fb-mobile {
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+
+  /* 4. Centered Bold English Answer + Inline Speaker Icon */
+  .answer-en-block {
+    padding: 4px 0 2px;
+  }
+
+  .answer-en-main {
+    display: inline-flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    max-width: 100%;
+  }
+
   .answer-en-text {
     font-size: 25px;
+    line-height: 1.25;
   }
 
   .audio-pill-btn {
-    min-height: 40px;
-    padding: 8px 15px;
-    font-size: 14px;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    justify-content: center;
+    border-radius: 50%;
+    font-size: 15px;
+    flex-shrink: 0;
+    border: none;
+    background: var(--brand-soft);
     -webkit-tap-highlight-color: transparent;
   }
 
   .audio-pill-btn.small {
-    min-height: 36px;
-    padding: 6px 13px;
-    font-size: 13px;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    font-size: 13.5px;
   }
 
+  /* Tight Scannable Example Box — Clean Hairline Surface, Fits in First Screen */
   .example-box {
-    padding: 14px 14px;
+    padding: 12px 2px 6px;
+    border-radius: 0;
+    background: transparent;
+    border: none;
+    border-top: 1px solid var(--border);
   }
 
-  .schedule-banner {
-    padding: 10px 12px;
+  .example-header {
+    margin-bottom: 6px;
     font-size: 12px;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 4px;
+    height: 30px;
   }
 
-  /* Enlarged Thumb-Friendly Bottom Action Dock */
+  .example-en {
+    font-size: 16px;
+    line-height: 1.5;
+    margin: 0 0 6px;
+  }
+
+  .example-zh {
+    font-size: 13.5px;
+    line-height: 1.45;
+  }
+
+  .hint-en {
+    font-size: 15.5px;
+    line-height: 1.5;
+  }
+
+  .hint-zh {
+    font-size: 13.5px;
+  }
+
+  .letter-mask-pill {
+    font-size: 16px;
+    padding: 5px 10px;
+  }
+
+  /* 5. Fixed Bottom Thumb Action Dock (Safe-Area Aware, Zero Scrolling Needed) */
   .card-footer {
-    padding: 12px 12px calc(14px + env(safe-area-inset-bottom, 0px));
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    padding: 10px 14px calc(12px + env(safe-area-inset-bottom, 0px));
+    background: var(--bg-card);
+    border-top: 1px solid var(--border);
+    box-shadow: 0 -4px 16px rgba(17, 41, 31, 0.04);
   }
 
   .rating-grid {
-    gap: 8px;
-  }
-
-  .rate-card {
-    min-height: 62px;
-    padding: 12px 6px;
-    border-radius: 13px;
-    justify-content: center;
-    -webkit-tap-highlight-color: transparent;
-  }
-
-  .rate-name {
-    font-size: 16.5px;
-  }
-
-  .rate-sub {
-    font-size: 11px;
-    text-align: center;
-    line-height: 1.25;
-  }
-
-  .answer-dock {
-    flex-direction: column-reverse;
-    align-items: stretch;
     gap: 10px;
   }
 
-  .answer-dock-right {
-    display: grid;
-    grid-template-columns: auto 1fr;
+  .rate-card {
+    min-height: 54px;
+    padding: 10px 6px;
+    border-radius: 12px;
+    border: 1px solid transparent;
+    justify-content: center;
+    gap: 2px;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .rate-card.know { background: var(--know-bg); border-color: var(--know-border); }
+  .rate-card.vague { background: var(--vague-bg); border-color: var(--vague-border); }
+  .rate-card.forgot { background: var(--forgot-bg); border-color: var(--forgot-border); }
+
+  .rate-name {
+    font-size: 16px;
+  }
+
+  .rate-sub {
+    display: none;
+  }
+
+  /* Answer Dock: Single Clean Row when Undoable; Compact 2-tier when Quick Re-rate visible */
+  .answer-dock {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
     gap: 8px;
   }
 
   .answer-dock-left {
-    justify-content: center;
-    width: 100%;
+    display: contents;
   }
 
-  .primary-next-btn {
-    justify-content: center;
-    min-height: 52px;
-    font-size: 16px;
-    padding: 12px 18px;
-    border-radius: 13px;
-  }
-
-  .secondary-action-btn {
-    justify-content: center;
-    min-height: 52px;
-    padding: 12px 16px;
-    font-size: 14.5px;
-    border-radius: 13px;
+  .answer-dock-right {
+    display: contents;
   }
 
   .undo-btn {
-    width: 100%;
-    justify-content: center;
-    min-height: 46px;
-    font-size: 14px;
+    order: 1;
+    min-height: 50px;
+    padding: 0 14px;
     border-radius: 12px;
+    font-size: 14px;
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  #btn-replay-all {
+    order: 2;
+    width: 50px;
+    min-height: 50px;
+    padding: 0;
+    justify-content: center;
+    border-radius: 12px;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+
+  .primary-next-btn {
+    order: 3;
+    flex: 1;
+    min-height: 50px;
+    justify-content: center;
+    font-size: 16px;
+    padding: 0 16px;
+    border-radius: 12px;
+    box-shadow: 0 3px 10px rgba(19, 150, 110, 0.22);
   }
 
   .rerate-group {
+    order: 0;
     width: 100%;
     justify-content: center;
-    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 2px;
   }
 
   .rerate-chip {
-    min-height: 38px;
-    padding: 7px 13px;
-    font-size: 13px;
+    min-height: 30px;
+    padding: 4px 12px;
+    font-size: 12.5px;
+    border-radius: 999px;
   }
 
   /* Completion Card on Mobile */
   .complete-card {
-    padding: 26px 18px;
+    border: none;
+    box-shadow: none;
+    border-radius: 0;
+    padding: 28px 16px;
   }
 
   .complete-stats-grid {
@@ -2792,10 +2975,18 @@ input[type="range"] {
     width: 100%;
   }
 
+  .complete-actions .primary-next-btn,
+  .complete-actions .secondary-action-btn {
+    width: 100%;
+    min-height: 48px;
+    justify-content: center;
+  }
+
   /* Stats & Lexicon Mobile Layout */
   .stats-scroll-wrap {
-    padding: 14px 12px calc(24px + env(safe-area-inset-bottom, 0px));
+    padding: 14px 14px calc(24px + env(safe-area-inset-bottom, 0px));
     gap: 14px;
+    background: var(--bg-app);
     -webkit-overflow-scrolling: touch;
   }
 
@@ -2805,7 +2996,7 @@ input[type="range"] {
   }
 
   .stats-page-header h2 {
-    font-size: 20px;
+    font-size: 19px;
   }
 
   .kpi-grid {
@@ -2814,20 +3005,20 @@ input[type="range"] {
   }
 
   .kpi-card {
-    padding: 14px 14px;
+    padding: 13px 14px;
   }
 
   .kpi-value {
-    font-size: 22px;
+    font-size: 21px;
   }
 
   .charts-grid {
     grid-template-columns: 1fr;
-    gap: 14px;
+    gap: 12px;
   }
 
   .dash-card {
-    padding: 16px 14px;
+    padding: 14px 14px;
   }
 
   .mastery-legend {
@@ -2835,12 +3026,12 @@ input[type="range"] {
   }
 
   .tier-prog-row {
-    grid-template-columns: 120px 1fr 56px;
+    grid-template-columns: 118px 1fr 54px;
     gap: 8px;
   }
 
   .forecast-chart {
-    height: 190px;
+    height: 184px;
     gap: 6px;
   }
 
@@ -2875,7 +3066,7 @@ input[type="range"] {
   }
 
   .modal-body {
-    padding: 18px 16px;
+    padding: 16px;
     max-height: 70vh;
     overflow-y: auto;
   }
@@ -2889,12 +3080,14 @@ input[type="range"] {
   }
 
   .toast-container {
-    top: calc(58px + env(safe-area-inset-top, 0px));
-    left: 12px;
-    right: 12px;
+    top: calc(50px + env(safe-area-inset-top, 0px));
+    left: 16px;
+    right: 16px;
   }
 
   .toast {
     text-align: center;
+    font-size: 13px;
+    padding: 9px 14px;
   }
 }
