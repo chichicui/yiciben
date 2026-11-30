@@ -1580,6 +1580,12 @@
       el.gistTokenInput.value = clean.token;
       return clean;
     }
+    el.gistIdInput.addEventListener('input', function () {
+      if (Sync) Sync.saveConfig(el.gistIdInput.value, el.gistTokenInput.value, true);
+    });
+    el.gistTokenInput.addEventListener('input', function () {
+      if (Sync) Sync.saveConfig(el.gistIdInput.value, el.gistTokenInput.value, true);
+    });
     el.gistIdInput.addEventListener('change', function () { readAndSaveGistInputs(false); });
     el.gistTokenInput.addEventListener('change', function () { readAndSaveGistInputs(false); });
     el.gistIdInput.addEventListener('blur', function () { readAndSaveGistInputs(false); });
