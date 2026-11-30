@@ -144,6 +144,13 @@
           <div class="control-header">
             <span>☁️ 云同步（GitHub Gist）</span>
           </div>
+          <div class="sync-auto-row">
+            <label for="auto-sync-toggle" class="sync-auto-label">自动云同步</label>
+            <label class="switch">
+              <input type="checkbox" id="auto-sync-toggle" />
+              <span class="slider"></span>
+            </label>
+          </div>
           <div class="sync-fields">
             <input
               type="text"
@@ -172,7 +179,7 @@
             <span class="sync-dot" aria-hidden="true"></span>
             <span class="sync-status-text" id="gist-sync-text">未配置云同步</span>
           </div>
-          <span class="toggle-desc">保存于本机 localStorage，学习变动后 2 秒自动上传 yiciben-sync.json</span>
+          <span class="toggle-desc">开启自动同步后 15 秒防抖上传（冷却 ≥20 秒），切回前台冷却 60 秒自动拉取</span>
         </div>
       </section>
 
@@ -584,8 +591,8 @@
   <script src="./js/matcher.js"></script>
   <script src="./js/fsrs.js"></script>
   <script src="./js/speech.js"></script>
-  <script src="./js/storage.js"></script>
-  <script src="./js/sync.js?v=20261130"></script>
-  <script src="./js/app.js?v=20261130"></script>
+  <script src="./js/storage.js?v=20261130c"></script>
+  <script src="./js/sync.js?v=20261130c"></script>
+  <script src="./js/app.js?v=20261130c"></script>
 </body>
 </html>

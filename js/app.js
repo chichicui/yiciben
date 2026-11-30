@@ -85,6 +85,7 @@
     speechRatePills: document.getElementById('speech-rate-pills'),
     gistIdInput: document.getElementById('gist-id-input'),
     gistTokenInput: document.getElementById('gist-token-input'),
+    autoSyncToggle: document.getElementById('auto-sync-toggle'),
     btnGistUpload: document.getElementById('btn-gist-upload'),
     btnGistPull: document.getElementById('btn-gist-pull'),
     gistSyncStatus: document.getElementById('gist-sync-status'),
@@ -289,7 +290,7 @@
 
   function persistLearningMutation() {
     Storage.saveState(state, true);
-    if (Sync && Sync.isConfigured()) {
+    if (Sync && Sync.isConfigured() && Sync.isAutoSyncEnabled()) {
       Sync.scheduleAutoUpload(function () { return state; });
     }
   }
@@ -338,10 +339,13 @@
     }
   }
 
-  async function pullFromGistIfNewer(isAuto, overrideCfg) {
+  async function pullFromGistIfNewer(isAuto, overrideCfg, enforceCooldown) {
     if (!Sync) return;
+    if (isAuto && !Sync.isAutoSyncEnabled()) return;
+
     const res = await Sync.pullNow(state.updatedAt || 0, {
       isAuto: Boolean(isAuto),
+      enforceCooldown: enforceCooldown !== false,
       silentIfUnconfigured: Boolean(isAuto),
       config: overrideCfg
     });
@@ -353,13 +357,19 @@
     }
 
     if (res.action === 'updated' && res.remoteState) {
-      Speech.stopAllSpeech();
-      state = res.remoteState;
-      resetCardState();
-      el.dictationInput.value = '';
-      syncQueueAndPersist(false);
-      if (currentView === 'study') renderStudyView();
-      else renderStatsAndLexicon();
+      // Strictly guard remote state application so it can NEVER trigger an auto-upload loop
+      Sync.beginApplyingRemote();
+      try {
+        Speech.stopAllSpeech();
+        state = res.remoteState;
+        resetCardState();
+        el.dictationInput.value = '';
+        syncQueueAndPersist(false);
+        if (currentView === 'study') renderStudyView();
+        else renderStatsAndLexicon();
+      } finally {
+        Sync.endApplyingRemote(state);
+      }
       showToast('☁️ 已拉取云端最新进度', 'success');
     } else if (!isAuto) {
       if (res.action === 'empty') {
@@ -1560,7 +1570,11 @@
     }
   }
 
+  let eventsBound = false;
+
   function bindEvents() {
+    if (eventsBound) return;
+    eventsBound = true;
     // Navigation
     el.navStudy.addEventListener('click', function () { switchView('study'); });
     el.navStats.addEventListener('click', function () { switchView('stats'); });
@@ -1591,13 +1605,20 @@
     el.gistIdInput.addEventListener('blur', function () { readAndSaveGistInputs(false); });
     el.gistTokenInput.addEventListener('blur', function () { readAndSaveGistInputs(false); });
 
+    el.autoSyncToggle.addEventListener('change', function (e) {
+      if (!Sync) return;
+      const enabled = e.target.checked;
+      Sync.setAutoSyncEnabled(enabled);
+      showToast(enabled ? '已开启自动云同步（15秒防抖）' : '已关闭自动云同步（仅手动按钮同步）');
+    });
+
     el.btnGistUpload.addEventListener('click', async function () {
       const freshCfg = readAndSaveGistInputs(true);
       if (!state.updatedAt) {
         state.updatedAt = Date.now();
         Storage.saveState(state, false);
       }
-      const res = await Sync.uploadNow(state, freshCfg);
+      const res = await Sync.uploadNow(state, freshCfg, { isAuto: false });
       if (res && res.ok) {
         showToast('☁️ 已上传最新进度至 GitHub Gist', 'success');
       } else if (res && res.error) {
@@ -1607,12 +1628,12 @@
 
     el.btnGistPull.addEventListener('click', function () {
       const freshCfg = readAndSaveGistInputs(true);
-      pullFromGistIfNewer(false, freshCfg);
+      pullFromGistIfNewer(false, freshCfg, false);
     });
 
     document.addEventListener('visibilitychange', function () {
       if (document.visibilityState === 'visible') {
-        pullFromGistIfNewer(true);
+        pullFromGistIfNewer(true, undefined, true);
       }
     });
 
@@ -2024,20 +2045,27 @@
       const cfg = Sync.getConfig();
       el.gistIdInput.value = cfg.gistId;
       el.gistTokenInput.value = cfg.token;
-      renderSyncStatus(
-        cfg.gistId && cfg.token
-          ? { state: 'idle', message: '已配置云同步（准备同步）' }
-          : { state: 'idle', message: '未配置云同步' }
-      );
+      el.autoSyncToggle.checked = cfg.autoSyncEnabled;
+
+      const breaker = Sync.getActiveRateLimit();
+      if (breaker) {
+        renderSyncStatus({ state: 'error', message: Sync.formatRateLimitMessage(breaker.resetAt) });
+      } else {
+        renderSyncStatus(
+          cfg.gistId && cfg.token
+            ? { state: 'idle', message: cfg.autoSyncEnabled ? '已配置云同步（自动同步已开）' : '已配置云同步（仅手动同步）' }
+            : { state: 'idle', message: '未配置云同步' }
+        );
+      }
     }
 
     syncQueueAndPersist(false);
     bindEvents();
     renderStudyView();
 
-    // Auto-pull newer progress from GitHub Gist on startup if configured
-    if (Sync && Sync.isConfigured()) {
-      pullFromGistIfNewer(true);
+    // Auto-pull newer progress from GitHub Gist on startup (only if autoSync ON & not rate-limited)
+    if (Sync && Sync.isConfigured() && Sync.isAutoSyncEnabled() && !Sync.getActiveRateLimit()) {
+      pullFromGistIfNewer(true, undefined, false);
     }
   }
 

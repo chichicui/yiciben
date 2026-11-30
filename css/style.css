@@ -2259,6 +2259,21 @@ input[type="range"] {
   gap: 8px;
 }
 
+.sync-auto-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 0;
+}
+
+.sync-auto-label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
 .sync-fields {
   display: flex;
   flex-direction: column;

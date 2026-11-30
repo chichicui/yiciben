@@ -3,6 +3,7 @@
 
   const STORAGE_KEY = 'cet6_words_maimemo_state_v1';
   const GIST_CONFIG_KEY = 'cet6_words_gist_config_v1';
+  const SYNC_META_KEY = 'cet6_words_sync_meta_v1';
 
   const DEFAULT_SETTINGS = {
     dailyLimit: 30,
@@ -61,24 +62,56 @@
   function loadGistConfig() {
     try {
       const raw = window.localStorage.getItem(GIST_CONFIG_KEY);
-      if (!raw) return { gistId: '', token: '' };
+      if (!raw) return { gistId: '', token: '', autoSyncEnabled: false };
       const parsed = JSON.parse(raw);
       return {
         gistId: String((parsed && parsed.gistId) || '').trim(),
-        token: String((parsed && parsed.token) || '').trim()
+        token: String((parsed && parsed.token) || '').trim(),
+        autoSyncEnabled: parsed && typeof parsed.autoSyncEnabled === 'boolean' ? parsed.autoSyncEnabled : false
       };
     } catch (e) {
-      return { gistId: '', token: '' };
+      return { gistId: '', token: '', autoSyncEnabled: false };
     }
   }
 
   function saveGistConfig(cfg) {
+    const prev = loadGistConfig();
     const clean = {
-      gistId: String((cfg && cfg.gistId) || '').trim(),
-      token: String((cfg && cfg.token) || '').trim()
+      gistId: String((cfg && cfg.gistId !== undefined ? cfg.gistId : prev.gistId) || '').trim(),
+      token: String((cfg && cfg.token !== undefined ? cfg.token : prev.token) || '').trim(),
+      autoSyncEnabled:
+        cfg && typeof cfg.autoSyncEnabled === 'boolean' ? cfg.autoSyncEnabled : prev.autoSyncEnabled
     };
     try {
       window.localStorage.setItem(GIST_CONFIG_KEY, JSON.stringify(clean));
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function loadSyncMeta() {
+    try {
+      const raw = window.localStorage.getItem(SYNC_META_KEY);
+      if (!raw) {
+        return { rateLimitResetAt: 0, rateLimitReason: '', lastUploadAt: 0, lastAutoPullAt: 0, lastSyncedSig: '' };
+      }
+      const p = JSON.parse(raw);
+      return {
+        rateLimitResetAt: Number(p && p.rateLimitResetAt) || 0,
+        rateLimitReason: String((p && p.rateLimitReason) || ''),
+        lastUploadAt: Number(p && p.lastUploadAt) || 0,
+        lastAutoPullAt: Number(p && p.lastAutoPullAt) || 0,
+        lastSyncedSig: String((p && p.lastSyncedSig) || '')
+      };
+    } catch (e) {
+      return { rateLimitResetAt: 0, rateLimitReason: '', lastUploadAt: 0, lastAutoPullAt: 0, lastSyncedSig: '' };
+    }
+  }
+
+  function saveSyncMeta(meta) {
+    try {
+      window.localStorage.setItem(SYNC_META_KEY, JSON.stringify(meta));
       return true;
     } catch (e) {
       return false;
@@ -145,12 +178,15 @@
   global.CET6Storage = {
     STORAGE_KEY: STORAGE_KEY,
     GIST_CONFIG_KEY: GIST_CONFIG_KEY,
+    SYNC_META_KEY: SYNC_META_KEY,
     DEFAULT_SETTINGS: DEFAULT_SETTINGS,
     createDefaultState: createDefaultState,
     loadState: loadState,
     saveState: saveState,
     loadGistConfig: loadGistConfig,
     saveGistConfig: saveGistConfig,
+    loadSyncMeta: loadSyncMeta,
+    saveSyncMeta: saveSyncMeta,
     exportBackup: exportBackup,
     parseImportedJson: parseImportedJson,
     computeStreak: computeStreak
