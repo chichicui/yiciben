@@ -6,10 +6,11 @@
   const MIN_AUTO_PULL_GAP_MS = 4000;
 
   let debounceTimer = null;
-  let inFlightPromise = null;
+  let inFlightAutoPull = null;
   let lastAutoPullAt = 0;
   let statusListener = null;
   let currentStatus = { state: 'idle', message: '未配置云同步', time: null };
+  let memoryConfig = { gistId: '', token: '' };
 
   function pad2(n) {
     return n < 10 ? '0' + n : '' + n;
@@ -31,20 +32,55 @@
     }
   }
 
-  function getConfig() {
-    return global.CET6Storage.loadGistConfig();
+  /**
+   * Clean Gist ID:
+   * - Trim leading/trailing whitespace & line breaks
+   * - Strip URL fragment (#...) and query (?...)
+   * - If a full GitHub Gist URL was pasted, extract the segment after the last '/'
+   */
+  function normalizeGistId(raw) {
+    let val = String(raw || '').replace(/[\r\n\t]+/g, '').trim();
+    if (!val) return '';
+    val = val.split('#')[0].split('?')[0].replace(/\/+$/, '');
+    if (val.includes('/')) {
+      const parts = val.split('/').filter(Boolean);
+      val = parts.length ? parts[parts.length - 1] : '';
+    }
+    return val.trim();
   }
 
-  function saveConfig(gistId, token) {
+  /**
+   * Clean GitHub Token:
+   * - Trim whitespace & line breaks
+   * - Strip accidental leading "Bearer " or "token " prefix if pasted with scheme
+   */
+  function normalizeToken(raw) {
+    let val = String(raw || '').replace(/[\r\n\t]+/g, '').trim();
+    if (!val) return '';
+    val = val.replace(/^(?:bearer|token)\s+/i, '').trim();
+    return val;
+  }
+
+  function getConfig() {
+    const stored = global.CET6Storage.loadGistConfig();
+    const gistId = normalizeGistId(stored.gistId || memoryConfig.gistId);
+    const token = normalizeToken(stored.token || memoryConfig.token);
+    return { gistId: gistId, token: token };
+  }
+
+  function saveConfig(gistId, token, silentStatus) {
     const clean = {
-      gistId: String(gistId || '').trim(),
-      token: String(token || '').trim()
+      gistId: normalizeGistId(gistId),
+      token: normalizeToken(token)
     };
+    memoryConfig = Object.assign({}, clean);
     global.CET6Storage.saveGistConfig(clean);
-    if (clean.gistId && clean.token) {
-      emitStatus('idle', '已保存配置（仅存于本机）');
-    } else {
-      emitStatus('idle', '未配置云同步');
+    if (!silentStatus) {
+      if (clean.gistId && clean.token) {
+        emitStatus('idle', '已保存配置（仅存于本机）');
+      } else {
+        emitStatus('idle', '未配置云同步');
+      }
     }
     return clean;
   }
@@ -54,24 +90,39 @@
     return Boolean(cfg.gistId && cfg.token);
   }
 
-  function buildHeaders(token, hasJsonBody) {
-    const headers = {
-      Accept: 'application/vnd.github+json',
+  function buildHeaders(token) {
+    return {
       Authorization: 'Bearer ' + token,
-      'X-GitHub-Api-Version': '2022-11-28'
+      Accept: 'application/vnd.github+json',
+      'Content-Type': 'application/json'
     };
-    if (hasJsonBody) {
-      headers['Content-Type'] = 'application/json';
-    }
-    return headers;
   }
 
-  function explainHttpError(status) {
-    if (status === 401) return '401 Token 无效或已过期';
-    if (status === 403) return '403 权限不足（请确认 Token 勾选了 gist 权限）';
-    if (status === 404) return '404 未找到该 Gist ID';
-    if (status === 422) return '422 Gist 内容校验失败';
-    return 'HTTP ' + status + ' 请求失败';
+  async function extractRealError(res) {
+    let serverMsg = '';
+    try {
+      const rawText = await res.text();
+      if (rawText) {
+        try {
+          const data = JSON.parse(rawText);
+          if (data && typeof data.message === 'string' && data.message.trim()) {
+            serverMsg = data.message.trim();
+          } else {
+            serverMsg = rawText.trim().slice(0, 180);
+          }
+        } catch (parseErr) {
+          serverMsg = rawText.trim().slice(0, 180);
+        }
+      }
+    } catch (readErr) {
+      // ignore body read error
+    }
+    const scopes =
+      res.headers && typeof res.headers.get === 'function'
+        ? res.headers.get('X-OAuth-Scopes')
+        : null;
+    const scopeSuffix = scopes !== null ? ' (Scopes: ' + (scopes || 'none') + ')' : '';
+    return res.status + ': ' + (serverMsg || res.statusText || 'Request failed') + scopeSuffix;
   }
 
   function buildSyncPayload(appState) {
@@ -100,9 +151,16 @@
     }
   }
 
-  async function uploadNow(appState) {
+  function resolveConfig(overrideCfg) {
+    if (overrideCfg && (overrideCfg.gistId !== undefined || overrideCfg.token !== undefined)) {
+      return saveConfig(overrideCfg.gistId, overrideCfg.token, true);
+    }
+    return getConfig();
+  }
+
+  async function uploadNow(appState, overrideCfg) {
     cancelScheduledUpload();
-    const cfg = getConfig();
+    const cfg = resolveConfig(overrideCfg);
     if (!cfg.gistId || !cfg.token) {
       const msg = '请先填写 Gist ID 和 GitHub Token';
       emitStatus('error', '同步失败：' + msg);
@@ -126,12 +184,12 @@
     try {
       const res = await fetch(url, {
         method: 'PATCH',
-        headers: buildHeaders(cfg.token, true),
+        headers: buildHeaders(cfg.token),
         body: JSON.stringify({ files: filesObj })
       });
 
       if (!res.ok) {
-        const reason = explainHttpError(res.status);
+        const reason = await extractRealError(res);
         emitStatus('error', '同步失败：' + reason);
         return { ok: false, status: res.status, error: reason };
       }
@@ -160,7 +218,7 @@
 
   async function pullNow(localUpdatedAt, options) {
     const opts = options || {};
-    const cfg = getConfig();
+    const cfg = resolveConfig(opts.config);
     if (!cfg.gistId || !cfg.token) {
       if (!opts.silentIfUnconfigured) {
         const msg = '请先填写 Gist ID 和 GitHub Token';
@@ -175,27 +233,26 @@
       if (now - lastAutoPullAt < MIN_AUTO_PULL_GAP_MS) {
         return { ok: true, action: 'throttled' };
       }
+      if (inFlightAutoPull) {
+        return inFlightAutoPull;
+      }
       lastAutoPullAt = now;
-    }
-
-    if (inFlightPromise) {
-      return inFlightPromise;
     }
 
     emitStatus('syncing', '正在从 GitHub Gist 拉取...');
 
     const url = 'https://api.github.com/gists/' + encodeURIComponent(cfg.gistId);
 
-    inFlightPromise = (async function () {
+    const runPull = (async function () {
       try {
         const res = await fetch(url, {
           method: 'GET',
           cache: 'no-store',
-          headers: buildHeaders(cfg.token, false)
+          headers: buildHeaders(cfg.token)
         });
 
         if (!res.ok) {
-          const reason = explainHttpError(res.status);
+          const reason = await extractRealError(res);
           emitStatus('error', '同步失败：' + reason);
           return { ok: false, status: res.status, error: reason };
         }
@@ -245,16 +302,23 @@
         emitStatus('error', '同步失败：' + reason);
         return { ok: false, error: reason };
       } finally {
-        inFlightPromise = null;
+        if (opts.isAuto) {
+          inFlightAutoPull = null;
+        }
       }
     })();
 
-    return inFlightPromise;
+    if (opts.isAuto) {
+      inFlightAutoPull = runPull;
+    }
+    return runPull;
   }
 
   global.CET6Sync = {
     SYNC_FILENAME: SYNC_FILENAME,
     AUTO_UPLOAD_DEBOUNCE_MS: AUTO_UPLOAD_DEBOUNCE_MS,
+    normalizeGistId: normalizeGistId,
+    normalizeToken: normalizeToken,
     getConfig: getConfig,
     saveConfig: saveConfig,
     isConfigured: isConfigured,

@@ -338,11 +338,12 @@
     }
   }
 
-  async function pullFromGistIfNewer(isAuto) {
+  async function pullFromGistIfNewer(isAuto, overrideCfg) {
     if (!Sync) return;
     const res = await Sync.pullNow(state.updatedAt || 0, {
       isAuto: Boolean(isAuto),
-      silentIfUnconfigured: Boolean(isAuto)
+      silentIfUnconfigured: Boolean(isAuto),
+      config: overrideCfg
     });
     if (!res || res.skipped || res.action === 'throttled') return;
 
@@ -1572,22 +1573,25 @@
     if (el.sidebarBackdrop) el.sidebarBackdrop.addEventListener('click', closeMobileDrawer);
 
     // GitHub Gist Cloud Sync bindings
-    function persistGistInputs() {
-      if (!Sync) return;
-      Sync.saveConfig(el.gistIdInput.value, el.gistTokenInput.value);
+    function readAndSaveGistInputs(silentStatus) {
+      if (!Sync) return { gistId: '', token: '' };
+      const clean = Sync.saveConfig(el.gistIdInput.value, el.gistTokenInput.value, silentStatus);
+      el.gistIdInput.value = clean.gistId;
+      el.gistTokenInput.value = clean.token;
+      return clean;
     }
-    el.gistIdInput.addEventListener('change', persistGistInputs);
-    el.gistTokenInput.addEventListener('change', persistGistInputs);
-    el.gistIdInput.addEventListener('blur', persistGistInputs);
-    el.gistTokenInput.addEventListener('blur', persistGistInputs);
+    el.gistIdInput.addEventListener('change', function () { readAndSaveGistInputs(false); });
+    el.gistTokenInput.addEventListener('change', function () { readAndSaveGistInputs(false); });
+    el.gistIdInput.addEventListener('blur', function () { readAndSaveGistInputs(false); });
+    el.gistTokenInput.addEventListener('blur', function () { readAndSaveGistInputs(false); });
 
     el.btnGistUpload.addEventListener('click', async function () {
-      persistGistInputs();
+      const freshCfg = readAndSaveGistInputs(true);
       if (!state.updatedAt) {
         state.updatedAt = Date.now();
         Storage.saveState(state, false);
       }
-      const res = await Sync.uploadNow(state);
+      const res = await Sync.uploadNow(state, freshCfg);
       if (res && res.ok) {
         showToast('☁️ 已上传最新进度至 GitHub Gist', 'success');
       } else if (res && res.error) {
@@ -1596,8 +1600,8 @@
     });
 
     el.btnGistPull.addEventListener('click', function () {
-      persistGistInputs();
-      pullFromGistIfNewer(false);
+      const freshCfg = readAndSaveGistInputs(true);
+      pullFromGistIfNewer(false, freshCfg);
     });
 
     document.addEventListener('visibilitychange', function () {
